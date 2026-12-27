@@ -54,11 +54,11 @@
 
 ## AI 联想，结合前文选对同音词
 
-给朋友发消息，写到「要不要来一趟」，再打 `zhoumoyou`。本地首选可能是「周末有」。开启 **AI 自动联想** 后，模型可以结合前文推荐「周末游」，直接在候选栏里选中上屏。
+和队友说「这局我选」，接着输入 `yasuo`。本地候选里，「压缩」排在「亚索」前面。开启 **AI 自动联想** 后，模型可以结合前文推荐「亚索」。如果它排到第一，按空格就能上屏。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ai-weekend-dark.png">
-  <img src="docs/screenshots/ai-weekend.png" width="634" alt="输入 zhoumoyou，本地首选为周末有，模拟 AI 联想返回后，周末游排在第一位">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ai-yasuo-dark.png">
+  <img src="docs/screenshots/ai-yasuo.png" width="604" alt="输入 yasuo 时，本地第一项是压缩，第二项是亚索。模拟联想结果返回后，亚索排第一，压缩排第二。">
 </picture>
 
 <sub>图中模拟了开启自动热搜、有搜索来源佐证且尚未选词的情况。普通联想会补在首屏末位，实际结果取决于模型、词库和前文。</sub>
