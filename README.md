@@ -1,8 +1,8 @@
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/brand/hero-mobile-dark.png">
-  <source media="(max-width: 600px)" srcset="docs/brand/hero-mobile.png">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/hero-dark.png">
-  <img src="docs/brand/hero.png" width="100%" alt="流光拼音 Fluent Pinyin · 液态玻璃候选栏里，工作可选 work、job、仕事、しごと和シゴト">
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/brand/themes-mobile-dark.png">
+  <source media="(max-width: 600px)" srcset="docs/brand/themes-mobile.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/themes-dark.png">
+  <img src="docs/brand/themes.png" width="100%" alt="流光拼音 Fluent Pinyin · 同一组候选从上到下依次为 Windows 云母、柔雾玻璃（磨砂玻璃）和液态玻璃">
 </picture>
 
 <p align="center">
@@ -12,9 +12,17 @@
   &nbsp; · &nbsp; <a href="docs/AI.md">配置 AI</a>
 </p>
 
-**流光拼音**把简繁输入、英日翻译和 AI 联想放进同一条液态玻璃候选栏。平时只占一行，查词义、换写法、选假名都不用离开输入框。
+**流光拼音**把简繁输入、英日翻译和 AI 联想放进同一条候选栏。平时只占一行，查词义、换写法、选假名都不用离开输入框。
 
 **C++ 原生后台 · 开源 Rime 引擎 · 10.3 MiB 安装包**　全拼、双拼和繁体转换离线可用，AI 按需开启。
+
+## 三种主题，同一组候选
+
+- **云母 · Windows Mica**　默认主题。Windows 合成的底色能遮住下方文字，适合在长文档里打字。
+- **柔雾玻璃 · 磨砂玻璃**　把背景细节柔化，保留壁纸的色彩。适合在图片、视频上方看清候选词。
+- **液态玻璃 · Liquid Glass**　中心通透，边缘折射背景光线。透明度、模糊和底色都能单独调整。
+
+右击候选栏，在「候选窗材质」中切换。换上自己的壁纸，就能实时对比三种效果。[首图预览说明](docs/PERFORMANCE.md#页面示例的来源)
 
 ## 一组拼音，四种写法
 
@@ -44,26 +52,27 @@
 
 内置 116 个离线词条。开启 [AI 翻译](docs/AI.md)后，还能结合前文翻译更多词句。用键盘时按 <kbd>Tab</kbd> 切换行，按数字选词。
 
-## AI 联想，把新词带进候选栏
+## AI 联想，结合前文选对同音词
 
-输入角色名「辛德拉」的拼音 `xindela`，本地词库可能先给出「新的啦」。开启 **AI 自动联想** 和 **AI 自动热搜** 后，模型可以结合拼音和前文，联网核对游戏角色名、热词和新词。结果直接进入候选栏，按平常的方式选词就行。
+给朋友发消息，写到「要不要来一趟」，再打 `zhoumoyou`。本地首选可能是「周末有」。开启 **AI 自动联想** 后，模型可以结合前文推荐「周末游」，直接在候选栏里选中上屏。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ai-dark.png">
-  <img src="docs/screenshots/ai.png" width="650" alt="同一串 xindela 拼音，联想前首选是新的啦，联想后为辛德拉，原有候选依次后移">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ai-weekend-dark.png">
+  <img src="docs/screenshots/ai-weekend.png" width="634" alt="输入 zhoumoyou，本地首选为周末有，模拟 AI 联想返回后，周末游排在第一位">
 </picture>
 
-<sub>示例使用本机回放的模拟搜索结果。只有来源充分、拼音匹配且还未开始选词时，云候选才有机会排到第一。实际结果取决于模型与词库。</sub>
+<sub>图中模拟了开启自动热搜、有搜索来源佐证且尚未选词的情况。普通联想会补在首屏末位，实际结果取决于模型、词库和前文。</sub>
 
+- **遇到新词**，还可开启 **AI 自动热搜**，让支持联网检索的模型核对新词、热梗和专名。
 - **打字时**，本地候选先显示。停顿后才发送联想请求，继续输入会取消过时结果。停顿时长和最短间隔都可以调。
 - **选词时**，悬停查看释义。还可以允许模型参考最多三个当前候选，帮助区分同音词。
 - **写完后**，可以让 AI 接着前文续写，或选中文字按 <kbd>Alt</kbd> + <kbd>C</kbd> 预览纠错建议，确认后再替换。
 
 支持 DeepSeek、OpenAI 兼容接口和 Gemini。自动热搜需使用支持该功能的 DeepSeek 官方模型。**AI 默认关闭**。启用后，服务商可能收到未上屏的拼音、候选、近期中文或选中文字，并可能计费。[配置 AI](docs/AI.md) · [查看数据发送范围](PRIVACY.md)
 
-## 轻量运行，玻璃效果按需调整
+## 轻量运行
 
-输入后台用 C++ 和 Rime 处理拼音，文字由 DirectWrite 绘制。高级设置和 AI 助手按需启动。在「候选栏」里选用液态玻璃后，程序只处理候选窗下方的小块背景，画面静止时复用已有结果。
+输入后台用 C++ 和 Rime 处理拼音，文字由 DirectWrite 绘制。高级设置和 AI 助手按需启动。云母由系统合成。两种玻璃都只取样候选窗下方的小块背景，画面静止时复用已有结果。
 
 | v1.2.6 本机实测 | 两次测试的结果 |
 | --- | --- |
@@ -73,9 +82,9 @@
 以上是隔离测试，按键往返不含屏幕绘制和联网时间。实际占用会随词库、输入场景和已开启的组件变化。[测试方法与原始数据](docs/PERFORMANCE.md)
 
 <details>
-<summary><strong>调出喜欢的玻璃质感</strong>　液态玻璃、柔雾玻璃和云母</summary>
+<summary><strong>外观设置与桌面状态栏</strong>　预览三种主题，调整字体和选中效果</summary>
 
-新安装默认使用云母。右击候选栏，选「液态玻璃」，再调整中心透明度、模糊和底色。换一张预览壁纸，马上就能看出文字在不同背景上是否清楚。
+右击候选栏打开设置，选择云母、柔雾玻璃或液态玻璃。三种主题都能调整字体、字号、候选数量和选中标记的颜色。
 
 <img src="docs/screenshots/ui-main.png" width="800" alt="外观设置支持实时预览、字体、字号、候选数和选中底色调整">
 
