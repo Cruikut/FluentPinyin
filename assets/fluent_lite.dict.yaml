@@ -1,0 +1,34 @@
+# Rime dictionary
+# encoding: utf-8
+---
+name: fluent_lite
+version: "1.0"
+sort: by_weight
+import_tables:
+  - cn_dicts/8105
+  - cn_dicts/base
+  - cn_dicts/others
+...
+流光输入法	liu guang shu ru fa	120000
+流光	liu guang	280000
+你好世界	ni hao shi jie	170000
+# Common multi-syllable names missing as whole entries in the base lexicon.
+# Editor-selected priors, not measured usage counts or fixed key bindings.
+王者荣耀	wang zhe rong yao	65000
+穿越火线	chuan yue huo xian	41000
+三角洲行动	san jiao zhou xing dong	16000
+黑神话悟空	hei shen hua wu kong	24000
+崩坏星穹铁道	beng huai xing qiong tie dao	12000
+明日方舟	ming ri fang zhou	14000
+和平精英	he ping jing ying	19000
+绝区零	jue qu ling	11000
+永劫无间	yong jie wu jian	11000
+艾尔登法环	ai er deng fa huan	13000
+黑夜君临	hei ye jun lin	8500
+流光拼音	liu guang pin yin	12000
+大语言模型	da yu yan mo xing	38000
+深度求索	shen du qiu suo	18000
+哔哩哔哩	bi li bi li	36000
+拼多多	pin duo duo	40000
+小米汽车	xiao mi qi che	18000
+视频号	shi pin hao	12000

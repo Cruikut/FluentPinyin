@@ -1,0 +1,29 @@
+schema:
+  schema_id: fluent_lite
+  name: 流光拼音
+  version: "1.0"
+engine:
+  processors: [speller, selector, navigator, express_editor]
+  segmentors: [abc_segmentor, fallback_segmentor]
+  translators: [script_translator]
+  filters: [uniquifier]
+menu:
+  page_size: 5
+speller:
+  alphabet: "abcdefghijklmnopqrstuvwxyz"
+  delimiter: " '"
+  algebra:
+    - derive/^([nl])ve$/$1ue/
+    - abbrev/^([a-z]).+$/$1/
+    - abbrev/^([zcs]h).+$/$1/
+    - derive/^([jqxy])u/$1v/
+    - derive/([aeiou])ng$/$1gn/
+translator:
+  dictionary: fluent_lite
+  enable_user_dict: true
+  enable_sentence: true
+  enable_completion: false
+  always_show_comments: false
+  initial_quality: 1.0
+  preedit_format:
+    - xform/([nl])v/$1ü/

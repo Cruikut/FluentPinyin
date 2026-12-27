@@ -1,0 +1,25 @@
+.cache/
+artifacts/
+release/
+*.pdb
+*.log
+*.user
+
+# Local input profiles and credentials
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+*.userdb/
+provider.dat
+shortcuts.dat
+features.ini
+personal.tsv
+learned.tsv
+FluentPinyinLite.ini
+installation.yaml
+user.yaml
+Dictionaries/
+*.fpd
+*.ldb
