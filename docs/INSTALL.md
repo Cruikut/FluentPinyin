@@ -6,7 +6,7 @@
 
 ## 安装 v1.2.6
 
-1. 在[发布页](https://github.com/lvmongwuyin/FluentPinyin/releases/tag/v1.2.6)下载 `FluentPinyinLite-1.2.6-Setup-x64.exe` 和同名的 `.sha256` 文件。安装包未签名。请核对来源和校验值，出现不符时停止安装。
+1. 在[发布页](https://github.com/Cruikut/FluentPinyin/releases/tag/v1.2.6)下载 `FluentPinyinLite-1.2.6-Setup-x64.exe` 和同名的 `.sha256` 文件。安装包未签名。请核对来源和校验值，出现不符时停止安装。
 2. 保存工作，切到微软拼音等其他键盘，关闭流光设置和纠错窗口。运行安装包。已有用户可以直接覆盖安装，保留偏好和个人词库。
 3. 常规安装会启动后台。按 **Win + 空格** 选择「流光拼音 · 轻量版」。打开新的记事本，输入 `nihao` 后按空格，确认「你好」一次上屏。
 4. 登录自启默认关闭。若希望每次登录时自动启动，请在安装时勾选对应选项。未启用时可以从开始菜单启动「流光拼音」。
