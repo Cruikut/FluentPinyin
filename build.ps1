@@ -11,7 +11,7 @@ try{
     & .\scripts\extras.ps1
     & .\scripts\verify.ps1 | Tee-Object -FilePath artifacts/last-verification.txt
     & .\scripts\installer.ps1
-    $setup=Get-Item 'release\FluentPinyinLite-1.2.6-Setup-x64.exe'
-    if ($setup.Length -lt 2000000 -or $setup.VersionInfo.FileVersion.Trim() -ne '1.20.6.0'){throw 'Invalid installer output.'}
+    $setup=Get-Item 'release\FluentPinyinLite-1.2.7-Setup-x64.exe'
+    if ($setup.Length -lt 2000000 -or $setup.VersionInfo.FileVersion.Trim() -ne '1.20.7.0'){throw 'Invalid installer output.'}
     (Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash+"  "+$setup.Name|Set-Content -LiteralPath "$($setup.FullName).sha256" -Encoding ascii
 } finally{Pop-Location}

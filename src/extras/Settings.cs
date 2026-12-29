@@ -115,29 +115,16 @@ internal sealed partial class Settings {
         ShowHotkey();
         Btn("Hotkey").Click+=(o,e)=>{record=true;Btn("Hotkey").Content="按下组合键";};
         Page.PreviewKeyDown+=Capture;
-        Profile profile;
-        try{profile=Store.ReadProfile();}catch{
-            profile=new Profile();
-            foreach(var key in Ai.Switches.Skip(1))Get<CheckBox>(key).IsChecked=false;
-            MessageBox.Show("原有服务配置无法解密，请重新配置服务。保存前不会改动旧配置。","流光拼音",MessageBoxButton.OK,MessageBoxImage.Warning);
-        }
-        Combo("Provider").SelectedIndex=profile.Gemini?1:profile.DeepSeekPreset?2:0;
-        TextBox("Url").IsReadOnly=profile.DeepSeekPreset;
-        TextBox("Url").Text=profile.Url;TextBox("Model").Text=profile.Model;Get<PasswordBox>("Secret").Password=profile.Key;
-        Combo("Provider").SelectionChanged+=(o,e)=>{
-            int choice=Combo("Provider").SelectedIndex;
-            Get<PasswordBox>("Secret").Clear();
-            TextBox("Url").IsReadOnly=choice==2;
-            TextBox("Url").Text=choice==2?Profile.DeepSeekUrl:choice==1?Gem:Open;
-            TextBox("Model").Text=choice==2?Profile.DeepSeekModel:"";
-            Info(choice==2?"填入 DeepSeek 开放平台密钥，测试成功后保存。":"已切换服务，请填写对应的模型和密钥。");
-        };
-        TextBox("Url").TextChanged+=(o,e)=>Get<PasswordBox>("Secret").Clear();
+        BindConnections();
         void UpdateWordOptions(){
             bool full=Combo("Scheme").SelectedIndex==0;
             bool enabled=full&&Get<CheckBox>("ComposeWords").IsChecked==true;
             bool supported=Ai.SupportsSearch(new Profile{Gemini=Combo("Provider").SelectedIndex==1,
                 Url=TextBox("Url").Text.Trim(),Model=TextBox("Model").Text.Trim()});
+            if(connections==null){
+                Get<CheckBox>("ComposeWords").IsEnabled=Get<CheckBox>("ComposeHints").IsEnabled=Get<CheckBox>("ComposeSearch").IsEnabled=false;
+                return;
+            }
             Get<CheckBox>("ComposeWords").IsEnabled=full;
             Get<CheckBox>("ComposeHints").IsEnabled=enabled;
             Get<CheckBox>("ComposeSearch").IsEnabled=enabled&&supported;
@@ -155,8 +142,11 @@ internal sealed partial class Settings {
         Btn("Test").Click+=async(o,e)=>{
             Btn("Test").IsEnabled=false;Info("正在测试连接…");
             try{
-                var reply=await Ai.Ask(Current(),1,"候选：你好",CancellationToken.None);
-                Info("连接成功  ·  "+reply);
+                var target=Current();
+                await Ai.Ask(target,1,"候选：你好",CancellationToken.None);
+                var now=Current();
+                Info(target.ProviderIndex==now.ProviderIndex&&target.Url==now.Url&&target.Model==now.Model&&target.Key==now.Key
+                    ?"连接成功。点击「保存并应用」保留配置。":"连接信息已更改，请重新测试。");
             }catch(ArgumentException ex){Info(ex.Message);}
             catch(InvalidOperationException ex){Info(ex.Message.StartsWith("服务返回 HTTP ")?ex.Message:"连接失败，请核对服务信息。");}
             catch{Info("连接失败，请检查地址、模型、密钥和响应格式。");}
@@ -221,7 +211,7 @@ internal sealed partial class Settings {
         IconCaption(Btn("ResetValues"),"arrow-counter-clockwise",i==4?"重置学习参数":"重置联想参数");
         if(i==6){Info("与个人学习记录分开保存。修改后请点「保存并应用」。");EnsurePacks();return;}
         Info(i==3?"快捷短语由当前 Windows 账户加密保存，按「保存并应用」生效。":i==1?"新增或修改的词条在保存后生效。":i==2?"先在「模型连接」配置服务。继续输入会取消等待。":i==5?
-            Current().Mismatch()??(Combo("Provider").SelectedIndex==2?"使用 DeepSeek 开放平台密钥。请先测试连接，再保存并应用。":"各项 AI 功能均可独立关闭。"):
+            connections==null?"模型配置暂时不可读，原文件已保留。":Current().Mismatch()??(Combo("Provider").SelectedIndex==2?"使用 DeepSeek 开放平台密钥。请先测试连接，再保存并应用。":"各项 AI 功能均可独立关闭。"):
             "设置会在当前拼音输入结束后生效。");
     }
     void ShowHotkey(){
@@ -287,7 +277,6 @@ internal sealed partial class Settings {
         if(d.ShowDialog(Page)!=true)return;
         try{File.WriteAllLines(d.FileName,rows.Values.Select(p=>p.Line),Store.Utf8);Info("已导出 "+rows.Count+" 条。");}catch{Info("导出失败，请检查保存位置。");}
     }
-    Profile Current()=>new Profile{Gemini=Combo("Provider").SelectedIndex==1,Url=TextBox("Url").Text.Trim(),Model=TextBox("Model").Text.Trim(),Key=Get<PasswordBox>("Secret").Password.Trim()};
     void Save(){
         try{
             ValidateNumbers();
@@ -300,8 +289,14 @@ internal sealed partial class Settings {
             }
             var p=Current();
             if(Get<CheckBox>("Correct").IsChecked==true&&new[]{256|'C',256|'V',256|'X',256|'Z',256|'A',1024|115}.Contains(hot)){Info("请避开系统编辑快捷键。");return;}
-            if(Ai.Switches.Skip(1).Any(k=>Get<CheckBox>(k).IsChecked==true)){
+            if(connections!=null&&Ai.Switches.Skip(1).Any(k=>Get<CheckBox>(k).IsChecked==true)){
                 try{p.Endpoint();}catch(ArgumentException){Show(5);throw;}
+            }
+            if(connections!=null&&(connections.Edited||p.Url!=connections.Active.Url||p.Key!=connections.Active.Key||
+                p.Model!=connections.Active.Model||p.ProviderIndex!=connections.Active.ProviderIndex)){
+                if(p.Key.Length>0&&Profile.BaseAddress(p.Url)==null){Show(5);Info("请先填写有效的接口地址，再保存密钥。");return;}
+                connections.Remember(p);
+                if(connections.ClearsKey&&!ConfirmClearKey()){Show(5);Info("已取消保存。可点「取消」退出，保留原密钥。");return;}
             }
             var personal=rows.Values.Where(x=>x.Manual).Select(x=>x.Line).Concat(removed.Select(x=>x+"\t-2")).ToArray();
             if(personal.Length>5000){Info("自定义规则上限为 5000 条，请减少词条。");return;}
@@ -317,7 +312,7 @@ internal sealed partial class Settings {
             Directory.CreateDirectory(Store.Root);
             library?.Save();
             if(dirty)Store.SaveDictionary(dictionaryRevision,Store.Utf8.GetBytes(string.Join("\r\n",personal)+"\r\n"));
-            Store.WriteProfile(p);
+            connections?.Commit();
             if(quick!=null)Store.Replace(QuickStore.Path,quick);
             Store.Write(cfg);Store.Reload();Page.Close();
         }catch(ArgumentException ex){Info(ex.Message);}

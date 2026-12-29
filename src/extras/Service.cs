@@ -89,7 +89,7 @@ internal static class Store {
         if(h!=IntPtr.Zero)PostMessage(h,0x8000+73,IntPtr.Zero,IntPtr.Zero);
     }
 }
-public sealed class Profile {
+public class Profile {
     internal const string DeepSeekUrl="https://api.deepseek.com";
     internal const string DeepSeekModel="deepseek-flash";
     internal static bool IsDeepSeek(Uri u)=>u.Scheme=="https"&&u.IsDefaultPort&&
@@ -108,13 +108,21 @@ public sealed class Profile {
             return "请填写具体的模型名，例如 "+DeepSeekModel+"。";
         return null;
     }
+    // Missing in legacy profiles. Infer the old preset once, then remember the actual selection.
+    public bool? Official {get;set;}
+    internal int ProviderIndex=>Gemini?1:(Official!=false&&DeepSeekPreset?2:0);
     public bool Gemini {get;set;}
     public string Url {get;set;}="https://api.openai.com/v1";
     public string Model {get;set;}="";
     public string Key {get;set;}="";
+    internal static Uri BaseAddress(string address){
+        if(!Uri.TryCreate(address?.Trim().TrimEnd('/'),UriKind.Absolute,out var u)||u.UserInfo!=""||u.Fragment!=""||u.Query!=""||
+            !(u.Scheme=="https"||u.Scheme=="http"&&u.IsLoopback))return null;
+        return u;
+    }
     internal Uri Endpoint(){
-        if(!Uri.TryCreate(Url.Trim().TrimEnd('/'),UriKind.Absolute,out var u)||u.UserInfo!=""||u.Fragment!=""||u.Query!=""||
-            !(u.Scheme=="https"||u.Scheme=="http"&&u.IsLoopback))throw new ArgumentException("请输入 HTTPS 服务地址，本机服务也支持 HTTP。");
+        var u=BaseAddress(Url);
+        if(u==null)throw new ArgumentException("请输入 HTTPS 服务地址，本机服务也支持 HTTP。");
         if(!Regex.IsMatch(Model??"",@"^[a-zA-Z0-9_./:@-]{1,140}$")||Model.Contains(".."))throw new ArgumentException("请填写有效的模型名称。");
         string mismatch=Mismatch();
         if(mismatch!=null)throw new ArgumentException(mismatch);

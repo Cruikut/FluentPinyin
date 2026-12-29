@@ -88,8 +88,83 @@ class ExtrasTests {
         }
         return 0;
     }
+    static int ConnectionTests(){
+        Directory.CreateDirectory(Store.Root);
+        var app=new Application();
+        var path=Store.FileName("provider.dat");
+        Check(!File.Exists(path),"fresh isolated directory required");
+        byte[] FileState()=>File.ReadAllBytes(path);
+        var legacy=new{Gemini=false,Url=Profile.DeepSeekUrl,Model="deepseek-flash",Key="fake-one"};
+        var old=System.Security.Cryptography.ProtectedData.Protect(
+            Store.Utf8.GetBytes(new JavaScriptSerializer().Serialize(legacy)),null,
+            System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        File.WriteAllBytes(path,old);
+        Settings ui=null;
+        void Open(){ui=new Settings(5);}
+        T Get<T>(string name) where T:class=>(T)ui.Page.FindName(name);
+        void Click(string name)=>Get<Button>(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        void Select(int i)=>Get<ComboBox>("Provider").SelectedIndex=i;
+        void Verify(int p,string url,string model,string key,string name){
+            Check(Get<ComboBox>("Provider").SelectedIndex==p&&Get<TextBox>("Url").Text==url&&
+                Get<TextBox>("Model").Text==model&&Get<PasswordBox>("Secret").Password==key,name);
+        }
+        Open();Verify(2,legacy.Url,legacy.Model,legacy.Key,"load old schema");
+        Click("Nav0");Get<CheckBox>("Fuzzy").IsChecked=true;Click("Save");
+        Check(old.SequenceEqual(FileState()),"unrelated save changed protected file");
+        Open();Get<TextBox>("Model").Text="model-b";Select(0);
+        Check(Get<PasswordBox>("Secret").Password.Length==0,"unfamiliar service");
+        Select(2);Verify(2,legacy.Url,"model-b",legacy.Key,"switch back in editor");
+        Select(1);var gem=Get<TextBox>("Url").Text;
+        Get<TextBox>("Model").Text="model-g";Get<PasswordBox>("Secret").Password="fake-two";
+        Select(0);
+        var a="https://api.example.invalid/v1";var b="https://api.example.invalid/v2";
+        var address=Get<TextBox>("Url");var key=Get<PasswordBox>("Secret");var model=Get<TextBox>("Model");
+        address.Text=a;model.Text="model-a";key.Password="fake-three";address.Text+="/";
+        Check(key.Password=="fake-three","slash");
+        address.Text=a+"/chat/completions";Check(key.Password=="fake-three","same OpenAI target");
+        address.Text=b;Check(key.Password==""&&
+            Get<Button>("Addresses").Visibility==Visibility.Visible,"changed path isolated and restorable");
+        model.Text="model-v2";key.Password="fake-four";
+        foreach(var other in new[]{"https://api.example.invalid:444/v2","https://other.example.invalid/v2",
+            "https://api.example.invalid/V2","http://api.example.invalid/v2",b+"?x=1",b+"#suffix","https://a@api.example.invalid/v2"}){
+            address.Text=other;Check(key.Password=="","untrusted endpoint");
+        }
+        address.Text=a;Verify(0,a,"model-a","fake-three","typed original URL restored");
+        Click("Save");
+        var active=Store.ReadProfile();
+        Check(active.Key=="fake-three"&&active.Url==a&&active.Model=="model-a","worker loads only active connection");
+        var snapshot=FileState();var bytes=Store.Utf8.GetString(snapshot);
+        Check(!bytes.Contains("fake-")&&!bytes.Contains("model-")&&!bytes.Contains("example.invalid"),"profile encryption");
+        Open();Verify(0,a,"model-a","fake-three","restart");
+        Select(1);Verify(1,gem,"model-g","fake-two","Gemini stored");
+        Get<TextBox>("Url").Text=a;Check(Get<PasswordBox>("Secret").Password=="","different provider, same URL");
+        Get<TextBox>("Url").Text=gem;Verify(1,gem,"model-g","fake-two","Gemini address restored");
+        Select(2);Verify(2,legacy.Url,"model-b",legacy.Key,"DeepSeek stored");
+        Select(0);Verify(0,a,"model-a","fake-three","compatible service stored");
+        Get<TextBox>("Url").Text=b;Verify(0,b,"model-v2","fake-four","second saved endpoint");
+        Get<PasswordBox>("Secret").Password="not-saved";Click("Close");
+        Check(snapshot.SequenceEqual(FileState()),"cancel left disk unchanged");
+        Open();Get<TextBox>("Url").Text=b;Verify(0,b,"model-v2","fake-four","cancelled change not applied");
+        Get<PasswordBox>("Secret").Clear();ui.ConfirmClearKey=()=>false;Click("Save");
+        Check(snapshot.SequenceEqual(FileState()),"declined removal preserved disk");
+        ui.ConfirmClearKey=()=>true;Click("Save");
+        Open();Verify(0,b,"model-v2","","intentional removal persisted");
+        Get<TextBox>("Url").Text=a;Verify(0,a,"model-a","fake-three","removal isolated");
+        Click("Save");
+        // An old window must not replace a newer edit, even if both were valid.
+        Open();Get<TextBox>("Model").Text="stale";
+        var latest=Store.ReadProfile();latest.Model="newer";Store.WriteProfile(latest);
+        var updated=FileState();Click("Save");
+        Check(updated.SequenceEqual(FileState()),"reject stale save");Click("Close");
+        File.WriteAllBytes(path,new byte[]{0,1,2,3});
+        Open();Check(!Get<Border>("Credentials").IsEnabled,"damaged profile protected");
+        Click("Nav0");Click("Save");Check(FileState().SequenceEqual(new byte[]{0,1,2,3}),"preserve unreadable profile");
+        Console.WriteLine("CONNECTIONS_OK legacy, switch, restart, model, isolation, alias, encryption, cancel, explicit clear, stale and unreadable");
+        return 0;
+    }
     [STAThread]static int Main(string[] args){
         if(Environment.GetEnvironmentVariable("FLUENT_LITE_ISOLATED_TEST")!="1")return 8;
+        if(args.Length==1&&args[0]=="--connections")return ConnectionTests();
         if(args.Length==1&&args[0].StartsWith("--feedback"))return CheckFeedback(args[0]=="--feedback-cancel");
         var server=new TcpListener(IPAddress.Loopback,0);
         try{
@@ -296,11 +371,11 @@ class ExtrasTests {
             Check(endpoint.Text==Profile.DeepSeekUrl&&endpoint.IsReadOnly&&((TextBox)w.FindName("Model")).Text==Profile.DeepSeekModel&&field.Password.Length==0,"preset and key clearing");
             field.Password="fictional";
             provider.SelectedIndex=0;
-            Check(!endpoint.IsReadOnly&&field.Password.Length==0,"leaving preset");
+            Check(!endpoint.IsReadOnly&&field.Password=="test-ticket"&&endpoint.Text==url+"/v1","compatible key restored");
             endpoint.Text=url+"/v1";field.Password="fictional";endpoint.Text+="/";
-            Check(field.Password.Length==0,"new endpoint clears credentials");
+            Check(field.Password=="fictional","equivalent URL must keep key");
             field.Password="test-ticket";((TextBox)w.FindName("Model")).Text="mock";
-            Console.WriteLine("DEEPSEEK_PRESET_OK URL, payload, mismatches, key clearing, 401");
+            Console.WriteLine("DEEPSEEK_PRESET_OK URL, payload, mismatches, scoped keys, 401");
             var word=(TextBox)w.FindName("Word");var code=(TextBox)w.FindName("Code");
             word.Text="林星澜";code.Text="lin xing lan";
             ((Button)w.FindName("Add")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

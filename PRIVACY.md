@@ -27,7 +27,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `provider.dat` | 模型配置及 API 密钥，使用 Windows 当前用户的数据保护功能加密。 |
+| `provider.dat` | 当前连接及其他已保存连接的模型、接口地址和 API 密钥，按 Windows 当前用户加密。切换服务不会删除旧连接。 |
 | `shortcuts.dat` | 快捷短语，按 Windows 用户加密。 |
 | `personal.tsv`、`learned.tsv`、Rime 用户数据 | 手工词条、读音、使用频度及相邻词等。部分文件是明文，请妥善保管。 |
 | `Dictionaries\` | 独立导入或下载的词库副本。 |

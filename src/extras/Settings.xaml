@@ -398,12 +398,12 @@
    <ScrollViewer Name="Panel5" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
     <StackPanel>
      <ui:InkText Style="{StaticResource Kicker}" Text="服务与凭据"/>
-     <Border Style="{StaticResource Card}"><StackPanel>
+     <Border Name="Credentials" Style="{StaticResource Card}"><StackPanel>
       <DockPanel Height="52"><ComboBox DockPanel.Dock="Right" Name="Provider" MinWidth="222" VerticalAlignment="Center" AutomationProperties.Name="服务商"/><ui:InkText Style="{StaticResource Row}" Text="服务商"/></DockPanel>
       <Border Style="{StaticResource Rule}"/>
       <DockPanel Height="52"><ui:InkText Style="{StaticResource Row}" Text="模型" Width="107"/><TextBox Name="Model" MaxLength="140" AutomationProperties.Name="模型" VerticalAlignment="Center" ToolTip="填写服务商提供的模型 ID"/></DockPanel>
       <Border Style="{StaticResource Rule}"/>
-      <DockPanel Height="52"><ui:InkText Style="{StaticResource Row}" Text="接口地址" Width="107"/><TextBox Name="Url" MaxLength="500" AutomationProperties.Name="接口地址" InputMethod.IsInputMethodEnabled="False" VerticalAlignment="Center" ToolTip="填写 API 服务地址，请勿粘贴密钥管理网页。"/></DockPanel>
+      <DockPanel Height="52"><ui:InkText Style="{StaticResource Row}" Text="接口地址" Width="107"/><Button DockPanel.Dock="Right" Name="Addresses" Content="切换地址" Visibility="Collapsed" ToolTip="切换到此服务商的其他连接" Margin="10,0,0,0" VerticalAlignment="Center"/><TextBox Name="Url" MaxLength="500" AutomationProperties.Name="接口地址" InputMethod.IsInputMethodEnabled="False" VerticalAlignment="Center" ToolTip="填写 API 服务地址，请勿粘贴密钥管理网页。"/></DockPanel>
       <Border Style="{StaticResource Rule}"/>
       <DockPanel Height="52">
        <ui:InkText Style="{StaticResource Row}" Text="API 密钥" Width="107"/>
@@ -411,7 +411,7 @@
        <PasswordBox Name="Secret" MaxLength="1024" AutomationProperties.Name="API 密钥" InputMethod.IsInputMethodEnabled="False" VerticalAlignment="Center"/>
       </DockPanel>
      </StackPanel></Border>
-     <ui:InkText Style="{StaticResource Footnote}" Text="密钥由 Windows 加密保存。切换服务或地址后需重新填写。"/>
+     <ui:InkText Name="KeyNote" Style="{StaticResource Footnote}" Text="按服务商和接口地址分别加密保存。改模型保留密钥，切回原地址自动恢复。"/>
      <ui:InkText Style="{StaticResource Kicker}" Text="隐私"/>
      <Border Style="{StaticResource Card}">
       <DockPanel Height="52"><ui:InkText Width="107" Style="{StaticResource Row}" Text="排除应用"/><TextBox Name="Blocked" MaxLength="900" VerticalAlignment="Center" AutomationProperties.Name="排除应用" ToolTip="多个进程名用分号分隔"/></DockPanel>

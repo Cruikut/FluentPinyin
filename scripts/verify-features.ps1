@@ -23,6 +23,9 @@ foreach($step in 'ranks','rank-restart'){ & .\artifacts\test\Features.exe "$PWD\
 .\scripts\extras.ps1 -WithTests
 $env:FLUENT_LITE_ISOLATED_TEST='1'
 $appPath="$PWD\artifacts\app";$testPath="$PWD\artifacts\test"
+$connections=New-Item -ItemType Directory -Path "$PWD\.cache\connections-$([guid]::NewGuid().ToString('N'))"
+Push-Location -LiteralPath $connections.FullName
+try{& "$testPath\ExtrasTests.exe" --connections; if($LASTEXITCODE){throw 'Model connection test failed'}} finally {Pop-Location}
 foreach($mode in '--feedback','--feedback-cancel'){
     & "$testPath\ExtrasTests.exe" $mode
     if($LASTEXITCODE){throw "Correction feedback test failed: $mode"}

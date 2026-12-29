@@ -39,7 +39,7 @@ struct Rime {
         RIME_STRUCT_INIT(RimeTraits,traits);
         traits.shared_data_dir=shared;traits.user_data_dir=user;
         traits.distribution_name="Fluent Pinyin Lite";traits.distribution_code_name="fluentlite";
-        traits.distribution_version="1.2.6";traits.app_name="rime.fluentlite";
+        traits.distribution_version="1.2.7";traits.app_name="rime.fluentlite";
         traits.min_log_level=build?2:3;traits.log_dir="";
         api->setup(&traits);api->initialize(&traits);active=true;
         if(build&&api->start_maintenance(1))api->join_maintenance_thread();
