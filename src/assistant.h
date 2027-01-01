@@ -132,7 +132,8 @@ struct Services : Engine{
         if(!options.composeWords||blocked||!cn||app.empty()||!hwnd||!words.count||
            options.schema%5||partial||page||row||drawer||picker.open||prefs||moving||
            shortcutMode||expanded||predicting||emoji||pending>=0||variants.open()||hasSuggestion()||
-           index||selectionTouched||mouseIn||hoverId>=0||Personal::literal(words.cn[0]))return false;
+           index||selectionTouched||mouseIn||hoverId>=0||Personal::literal(words.cn[0])||
+           (merged&&sourceIndex[0]==Inline::English))return false;
         int letters=0;
         for(auto p=raw;*p;++p){
             if(*p>=L'a'&&*p<=L'z')++letters;
@@ -194,6 +195,10 @@ struct Services : Engine{
         if(shortcutMode)return false;
         if(kind==5&&(!canSuggestWord()||job||word!=raw))return false;
         if(kind==2&&(!*raw||drawer||(job&&job->kind==1)))return false;
+        if((kind==1||kind==2)&&merged){
+            int slot=kind==1?index:hoverId;
+            if(slot>=0&&slot<words.count&&(sourceIndex[slot]==Inline::English||sourceIndex[slot]==Inline::Face))return false;
+        }
         if(blocked||app.empty()||word.empty()||word.size()>95||word.find_first_of(L"\n\r\t")!=Text::npos)return false;
         cancelAi();
         auto context=GetTickCount64()-personal.lastTick<6000?personal.context:L"";
@@ -333,7 +338,7 @@ struct Services : Engine{
             }
             std::wstring before[MaxChoices];
             for(int n=0;n<visible.count;n++)before[n]=visible.cn[n];
-            layoutStrip(true);motion.update(before,visible.count,words,pref.values[Speed],now());
+            layoutStrip(true);motion.update(before,visible.count,words,animationMs(),now());
             regionDirty=dirtySource=repaint=true;reshow();return;
         }else if(kind==1){
             if(!*raw||row||index!=i||word!=words.cn[i])return;
@@ -461,7 +466,11 @@ struct Services : Engine{
         options.read(root);personal.load(root,options.rules);shortcuts.load(root);dictionaries.load(root);
         blocked=options.denied(app);
         if(!initial||options.schema){
-            if(!rime.schema(options.schema)){options.schema=0;rime.schema(0);}
+            if(!rime.schema(options.schema,options.fuzzyMask)){
+                // Keep the selected keyboard on an unavailable custom index.
+                options.schema%=5;
+                if(!rime.schema(options.schema)){options.schema=0;rime.schema(0);}
+            }
         }
     }
     ~Services(){settleLearning(true);discardStandby();cancelAi();personal.save();}

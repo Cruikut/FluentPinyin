@@ -183,7 +183,33 @@
       <Border Style="{StaticResource Card}"><StackPanel>
        <DockPanel Height="50"><ComboBox Name="Scheme" DockPanel.Dock="Right" Width="186" VerticalAlignment="Center" AutomationProperties.Name="拼音方案"/><ui:InkText Style="{StaticResource Row}" Text="拼音方案"/></DockPanel>
        <Border Style="{StaticResource Rule}"/>
-       <CheckBox Name="Fuzzy" Content="模糊音"/>
+       <CheckBox Name="Fuzzy" Content="模糊音" ToolTip="开启后，选择需要互相匹配的读音"/>
+       <StackPanel Name="FuzzyGroups" Visibility="Collapsed" Margin="0,1,0,10">
+        <Border Style="{StaticResource Rule}"/>
+        <Grid Margin="0,9,0,4">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="36"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <ui:InkText Style="{StaticResource Heading}" Text="声母" Margin="0,4"/>
+          <CheckBox Name="FuzzyZ" MinHeight="37" Content="z  /  zh"/>
+          <CheckBox Name="FuzzyC" MinHeight="37" Content="c  /  ch"/>
+          <CheckBox Name="FuzzyS" MinHeight="37" Content="s  /  sh"/>
+          <CheckBox Name="FuzzyN" MinHeight="37" Content="n  /  l"/>
+          <CheckBox Name="FuzzyF" MinHeight="37" Content="f  /  h"/>
+         </StackPanel>
+         <Border Grid.Column="1" Width="1" Background="#EBEBEB" Margin="0,4"/>
+         <StackPanel Grid.Column="2">
+          <ui:InkText Style="{StaticResource Heading}" Text="韵母" Margin="0,4"/>
+          <CheckBox Name="FuzzyAn" MinHeight="37" Content="an  /  ang"/>
+          <CheckBox Name="FuzzyEn" MinHeight="37" Content="en  /  eng"/>
+          <CheckBox Name="FuzzyIn" MinHeight="37" Content="in  /  ing"/>
+          <ui:InkText Style="{StaticResource Note}" Text="每组双向匹配，未选则不模糊。" Margin="0,5,0,9"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+           <Button Name="ClearFuzzy" Content="全不选" FontSize="13" MinHeight="29" Margin="0,0,8,0" Padding="10,4" Background="#F2F2F2"/>
+           <Button Name="ResetFuzzy" Content="恢复默认分组" FontSize="13" MinHeight="29" Margin="0" Padding="10,4" Background="#F2F2F2"/>
+          </StackPanel>
+         </StackPanel>
+        </Grid>
+       </StackPanel>
        <Border Style="{StaticResource Rule}"/>
        <DockPanel Height="50"><ComboBox Name="Region" DockPanel.Dock="Right" Width="186" VerticalAlignment="Center" AutomationProperties.Name="繁体用词"/><ui:InkText Style="{StaticResource Row}" Text="繁体用词"/></DockPanel>
        <Border Style="{StaticResource Rule}"/>
@@ -192,6 +218,10 @@
       <ui:InkText Style="{StaticResource Footnote}" Text="按反斜杠展开翻译。单击英文可选词义，单击日文可选原文、平假名或片假名。"/>
       <ui:InkText Style="{StaticResource Kicker}" Text="联想与切换"/>
       <Border Style="{StaticResource Card}"><StackPanel>
+       <CheckBox Name="InlineEnglish" Content="英文单词补全"/>
+       <Border Style="{StaticResource Rule}"/>
+       <CheckBox Name="InlineEmoji" Content="拼音匹配 Emoji"/>
+       <Border Style="{StaticResource Rule}"/>
        <CheckBox Name="WordCompletion" Content="补全未输入的后续词"/>
        <ui:InkText Style="{StaticResource Footnote}" Text="默认关闭。开启后，每次输入最多补 2 个长词，排在常规候选之后。例如输入「教师资格」可补出「教师资格证考试」。"/>
        <Border Style="{StaticResource Rule}"/>

@@ -11,7 +11,10 @@ try{
     & .\scripts\extras.ps1
     & .\scripts\verify.ps1 | Tee-Object -FilePath artifacts/last-verification.txt
     & .\scripts\installer.ps1
-    $setup=Get-Item 'release\FluentPinyinLite-1.2.7-Setup-x64.exe'
-    if ($setup.Length -lt 2000000 -or $setup.VersionInfo.FileVersion.Trim() -ne '1.20.7.0'){throw 'Invalid installer output.'}
-    (Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash+"  "+$setup.Name|Set-Content -LiteralPath "$($setup.FullName).sha256" -Encoding ascii
+    $setup=Get-Item 'release\FluentPinyinLite-1.3.0-Setup-x64.exe'
+    if ($setup.Length -lt 2000000 -or $setup.VersionInfo.FileVersion.Trim() -ne '1.30.0.0'){throw 'Invalid installer output.'}
+    $uninstaller=Copy-Item -LiteralPath 'artifacts\app\Uninstall.exe' -Destination 'release\FluentPinyinLite-1.3.0-Uninstall-x64.exe' -PassThru
+    foreach($file in $setup,$uninstaller){
+        (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash+"  "+$file.Name|Set-Content -LiteralPath "$($file.FullName).sha256" -Encoding ascii
+    }
 } finally{Pop-Location}

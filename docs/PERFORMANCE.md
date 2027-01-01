@@ -1,6 +1,19 @@
-# 流光拼音 v1.2.6 性能记录
+# 流光拼音性能记录
 
 [返回首页](../README.md) · [构建与复测](BUILD.md)
+
+## v1.3.0 发布构建
+
+Windows 11 x64 隔离环境下运行 `build.ps1`。下面是本次发布构建的一轮采样，内存口径和按键计时方式与下文一致。空闲测量不包含设置或 AI 助手，按键测试不包含屏幕绘制或联网时间。
+
+```text
+WIDGET_IDLE elapsed_ms=2016 cpu_ms=0.0 ws=25.39 MiB private_ws=4.64 MiB
+KEY_ROUNDTRIP x64 median=0.4451 ms p95=5.3624 ms max=6.6752 ms
+IPC_OK x64 73 checks 361 keystrokes mean 1.423 ms incl probes
+KEY_ROUNDTRIP x32 median=0.3243 ms p95=5.1334 ms max=6.0374 ms
+```
+
+## v1.2.6 历史记录
 
 同一台 Windows 11 x64 电脑上，分别运行发行版构建和公开源码独立构建的本地测试。两次都启用了隔离用户目录。数字反映这两个样本，不能代表所有硬件、词库规模或使用模式。
 
@@ -38,7 +51,7 @@ Select-String -Path artifacts/last-verification.txt -Pattern 'WIDGET_IDLE|KEY_RO
 
 ## 页面示例的来源
 
-首页首图使用 v1.2.6 的渲染代码，在同一张合成背景上绘制三组候选。三行都输入 `liuguang`，使用相同的字体、字号和候选顺序。
+英文补全和 Emoji 示例使用 v1.3.0 隔离测试生成，无个人词库。首页首图使用 v1.2.6 的渲染代码，在同一张合成背景上绘制三组候选。三行都输入 `liuguang`，使用相同的字体、字号和候选顺序。
 
 - 云母在实际使用中由 Windows 合成。首图离屏绘制时使用程序的浅色或深色预览底色，实际色调会随系统设置变化。
 - 柔雾玻璃（磨砂玻璃）和液态玻璃使用程序各自的背景滤镜。首图选择了较强的柔雾模糊和较通透的液态玻璃，便于比较。

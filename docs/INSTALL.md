@@ -4,9 +4,9 @@
 
 适用于 **Windows 11 x64**。请先在 Windows 中添加「中文（简体，中国）」语言，保留一个可用的其他键盘。安装程序需要管理员权限，会注册 32 位和 64 位文本服务组件。高级设置和 AI 助手使用 .NET Framework 4.8，日常使用无需安装 .NET 8 SDK。
 
-## 安装 v1.2.6
+## 安装 v1.3.0
 
-1. 在[发布页](https://github.com/Cruikut/FluentPinyin/releases/tag/v1.2.6)下载 `FluentPinyinLite-1.2.6-Setup-x64.exe` 和同名的 `.sha256` 文件。安装包未签名。请核对来源和校验值，出现不符时停止安装。
+1. 在[发布页](https://github.com/Cruikut/FluentPinyin/releases/tag/v1.3.0)下载 `FluentPinyinLite-1.3.0-Setup-x64.exe` 和同名的 `.sha256` 文件。安装包未签名。请核对来源和校验值，出现不符时停止安装。
 2. 保存工作，切到微软拼音等其他键盘，关闭流光设置和纠错窗口。运行安装包。已有用户可以直接覆盖安装，保留偏好和个人词库。
 3. 常规安装会启动后台。按 **Win + 空格** 选择「流光拼音 · 轻量版」。打开新的记事本，输入 `nihao` 后按空格，确认「你好」一次上屏。
 4. 登录自启默认关闭。若希望每次登录时自动启动，请在安装时勾选对应选项。未启用时可以从开始菜单启动「流光拼音」。
@@ -14,7 +14,7 @@
 在下载目录打开 PowerShell，运行以下命令核对 SHA-256。
 
 ```powershell
-$file = 'FluentPinyinLite-1.2.6-Setup-x64.exe'
+$file = 'FluentPinyinLite-1.3.0-Setup-x64.exe'
 $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw) -split '\s+')[0]
 (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -eq $expected
 ```
@@ -33,4 +33,10 @@ $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw) -split '\s+')[0]
 
 ## 卸载
 
-先切换到其他键盘，在托盘退出流光。打开「设置 → 应用 → 安装的应用」卸载「流光拼音 · 轻量版」。若有应用仍占用组件，请保存工作后重新启动 Windows。卸载时保留[个人数据和偏好](../PRIVACY.md)。
+切到其他键盘并退出流光，保存并关闭设置和纠错窗口。以下入口都会打开 Windows 已注册的流光卸载向导，按提示确认即可。
+
+- 开始菜单的「卸载流光拼音」。
+- 安装目录里的 `Uninstall.exe`，或 Windows「设置 → 应用 → 安装的应用」中的「流光拼音 · 轻量版」。
+- 找不到快捷方式时可[单独下载卸载工具](https://github.com/Cruikut/FluentPinyin/releases/download/v1.3.0/FluentPinyinLite-1.3.0-Uninstall-x64.exe)。该工具会查找已经注册的卸载程序，不执行静默删除。若原卸载程序已损坏，请先覆盖安装修复。
+
+卸载会保留[个人数据和偏好](../PRIVACY.md)。若有应用仍占用输入组件，请保存工作并按提示重启 Windows。

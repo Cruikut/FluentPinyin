@@ -97,9 +97,20 @@ struct Typography final : IDWriteTextRenderer {
         HRESULT hr=factory->CreateTextLayout(text,(UINT32)wcslen(text),format,float(edge),float(edge),&layout);
         format->Release();
         if(FAILED(hr))return false;
+        // Do not crop unsupported flags or ZWJ sequences into the first
+        // fragment. The caller can supply a legible alternative in that case.
+        DWRITE_TEXT_METRICS metrics{};
+        if(FAILED(layout->GetMetrics(&metrics))||metrics.width>edge||metrics.lineCount!=1){
+            layout->Release();return false;
+        }
         CandidateRaster::Surface out{layer,edge,edge,pixels};
         hr=layout->Draw(&out,this,0,0);
-        layout->Release();return SUCCEEDED(hr);
+        layout->Release();
+        // A missing COLR translation may leave the bitmap fully transparent
+        // despite a successful layout draw (e.g. regional indicators).
+        if(FAILED(hr))return false;
+        for(size_t i=0;i<size_t(edge)*edge;++i)if(pixels[i]>>24)return true;
+        return false;
     }
     HRESULT STDMETHODCALLTYPE DrawGlyphRun(void* ctx,FLOAT x,FLOAT y,DWRITE_MEASURING_MODE mode,
         const DWRITE_GLYPH_RUN* run,const DWRITE_GLYPH_RUN_DESCRIPTION* desc,IUnknown*)override{

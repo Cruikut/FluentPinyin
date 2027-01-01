@@ -5,6 +5,7 @@
 #include "dictionaries.h"
 #include "segment.h"
 #include "shortcuts.h"
+#include "inline.h"
 struct Entry{const wchar_t *key,*meaning,*en[3],*jp[3];bool fixedTranslation=false;};
 struct GlossOptions{const wchar_t* term;struct Pair{const wchar_t *word,*meaning;} items[3];};
 struct Reading{const wchar_t *mixed,*hira,*natural;};
@@ -98,6 +99,9 @@ struct Engine : Desktop{
     int stockCount=0;
     wchar_t suffixWords[2][256]{};
     int suffixCount=0;
+    Text inlineWord;
+    bool leadEnglish=false;
+    int inlineFace=-1;
     bool wholeBaseline=false;
     wchar_t baselineSplit[128]{};
     Segmenter segments;
@@ -115,6 +119,7 @@ struct Engine : Desktop{
     }
     bool needsRanking(bool incompleteHead){
         suffixCount=0;
+        inlineWord.clear();inlineFace=-1;leadEnglish=false;
         wholeBaseline=false;segments.choices.clear();
         if(partial){stockCount=0;return false;}
         stockCount=rime.stockPage(raw,stock,wholeBaseline,baselineSplit);
@@ -131,12 +136,30 @@ struct Engine : Desktop{
         }
         if(!blocked)personal.match(raw,options.learning,matches,demote);
         else{matches.clear();demote.clear();}
+        if(!options.inlineEnglish&&!matches.empty()){
+            matches.erase(std::remove_if(matches.begin(),matches.end(),[&](const auto& m){
+                return Personal::literal(m.word)&&m.code==m.word&&m.word!=raw;
+            }),matches.end());
+        }
         if(!blocked&&!dictionaries.index.empty())dictionaries.match(compact(raw),matches,demote,stock,stockCount);
         bool same=words.count==stockCount||!stockCount;
         for(int i=0;same&&i<stockCount;i++)same=!wcscmp(words.cn[i],stock[i]);
         if(options.wordCompletion&&raw[1]&&!blocked)
             suffixCount=rime.suffixWords(raw,suffixWords);
-        return suffixCount||incompleteHead||!same||!matches.empty()||!demote.empty()||!segments.choices.empty();
+        // Prefix lookups run only on edits, not while paging or repainting.
+        // An explicit user match or a full double-pinyin reading stays first.
+        if(!blocked&&options.inlineEnglish&&raw[1]){
+            inlineWord=Inline::english(raw,leadEnglish);
+            if(std::find(demote.begin(),demote.end(),inlineWord)!=demote.end())inlineWord.clear();
+            if(!matches.empty()||options.schema%5||wholeBaseline)leadEnglish=false;
+        }
+        if(!blocked&&options.inlineEmoji&&raw[1]){
+            const wchar_t* head=words.count&&!incompleteHead?words.cn[0]:nullptr;
+            inlineFace=Inline::emoji(raw,head,options.schema%5==0);
+            if(inlineFace>=0&&!leadEnglish&&inlineWord==raw)inlineWord.clear();
+        }
+        return !inlineWord.empty()||inlineFace>=0||suffixCount||incompleteHead||!same||
+               !matches.empty()||!demote.empty()||!segments.choices.empty();
     }
     void setChoice(int source,const wchar_t* word){
         int j=words.count++;
@@ -229,6 +252,18 @@ struct Engine : Desktop{
             if(coverage&&a.left!=b.left)return a.left<b.left;
             return a.score>b.score;
         });
+        // Insert into the absolute list, rather than decorating a visible page:
+        // the number, click target and corresponding commit must be identical.
+        auto insertExtra=[&](const Text& value,int source,size_t slot){
+            if(value.empty()||std::any_of(picks.begin(),picks.end(),[&](auto& item){return item.word==value;}))return;
+            picks.insert(picks.begin()+(std::min)(slot,picks.size()),{value,source,0});
+        };
+        if(!blocked&&!partial){
+            if(inlineFace>=0&&options.inlineEmoji)
+                insertExtra(Picker::value(inlineFace),Inline::Face,2);
+            if(options.inlineEnglish&&!inlineWord.empty())
+                insertExtra(inlineWord,Inline::English,leadEnglish?0:3);
+        }
         // Cloud additions occupy one ordinary numbered slot. Move the
         // displaced local pick forward onto the next page, without duplicates.
         if(hasSuggestion()){
@@ -250,10 +285,18 @@ struct Engine : Desktop{
                 picks.insert(picks.begin()+pos++,{word,-2,0});
             }
         }
+        words.faceSlot=words.faceId=-1;
         words.count=0;more=int(picks.size())>pageStart()+capacity();
         for(int n=pageStart();n<int(picks.size())&&words.count<capacity();++n)
             setChoice(picks[n].source,picks[n].word.c_str());
-        for(int i=0;i<words.count;i++)if(sourceIndex[i]==-2)words.def[i]=L"长词补全";
+        for(int i=0;i<words.count;i++){
+            if(sourceIndex[i]==-2)words.def[i]=L"长词补全";
+            if(sourceIndex[i]==Inline::English)words.def[i]=L"英文单词补全";
+            if(sourceIndex[i]==Inline::Face){
+                words.faceSlot=i;words.faceId=inlineFace;
+                words.def[i]=Picker::name(inlineFace);
+            }
+        }
         int cloudIndex=cloudSlot-pageStart();
         if(hasSuggestion()&&cloudIndex>=0&&cloudIndex<words.count&&!words.def[cloudIndex])
             words.def[cloudIndex]=fromSearch?L"云词库 · 已联网检索":L"云词库 · 模型联想";
@@ -407,7 +450,7 @@ struct Engine : Desktop{
     void refresh(bool resetPage=true,bool typing=false){
         if(resetPage){clearCloud();selectionTouched=false;}
         std::wstring previous[MaxChoices];
-        int count=typing&&pref.values[Speed]&&!drawer&&!partial&&!emoji&&!predicting&&!shortcutMode?words.count:0;
+        int count=typing&&animationMs()&&!drawer&&!partial&&!emoji&&!predicting&&!shortcutMode?words.count:0;
         for(int i=0;i<count;i++)previous[i]=words.cn[i];
         cancelHint();pending=-1;words={};row=index=0;drawer=false;expand.set(0,true);regionDirty=true;
         if(resetPage)page=0;
@@ -462,9 +505,10 @@ struct Engine : Desktop{
             if(resetPage)merged=needsRanking(incompleteHead);
             if(merged)rerank();else nativePage();
         }
-        if(words.count==1&&!wcscmp(words.cn[0],raw))words.count=0;
+        if(merged&&words.count&&sourceIndex[0]==Inline::English)lstrcpynW(words.code,raw,128);
+        if(words.count==1&&!wcscmp(words.cn[0],raw)&&(!merged||sourceIndex[0]!=Inline::English))words.count=0;
         layoutStrip(true);
-        motion.update(previous,emoji?0:count,words,pref.values[Speed],now());
+        motion.update(previous,emoji?0:count,words,animationMs(),now());
         if(typing&&options.composeWords)wordTyped();
     }
     void rebuild(){
@@ -493,6 +537,18 @@ struct Engine : Desktop{
             return;
         }
         wchar_t chosen[256]{};lstrcpynW(chosen,item(row,target),256);
+        if(!row&&merged&&!emoji&&!predicting){
+            if(sourceIndex[target]==Inline::Face){
+                if(!blocked)picker.used(words.faceId,pref.path);
+                personal.reset();end(answer,chosen);return;
+            }
+            if(sourceIndex[target]==Inline::English){
+                // Learn the full English word, never the prefix as a Chinese reading.
+                if(!blocked&&options.learning&&Personal::literal(chosen))stageLearning(chosen,chosen);
+                else personal.reset();
+                end(answer,chosen);return;
+            }
+        }
         // Do not teach shortened spelling as the full reading of a long phrase.
         bool learn=row==0&&!emoji&&!predicting&&!(merged&&sourceIndex[target]==-2);
         // When the user picks an alias, keep the syllable boundaries for
@@ -605,13 +661,15 @@ struct Engine : Desktop{
         int step=command==Previous?-1:command==Next?1:command==Up?-Picker::cols:command==Down?Picker::cols:0;
         int by=command==PreviousPage||(!mods&&vk==VK_PRIOR)?-1:command==NextPage||(!mods&&vk==VK_NEXT)?1:0;
         bool tab=command==Example||(!mods&&vk==VK_TAB);
-        if(!esc&&!accept&&!step&&!by&&!tab){
+        bool group=mods==256&&(vk==VK_LEFT||vk==VK_RIGHT);
+        if(!esc&&!accept&&!step&&!by&&!tab&&!group){
             if(!test)showPicker(false);
             return false;
         }
         a.eaten=1;if(test)return true;
-        if(esc)showPicker(false);
-        else if(accept)insertPicker(a,picker.idAt(picker.selection));
+        if(esc){if(!picker.dismissCategories())showPicker(false);}
+        else if(accept){if(!picker.confirmCategory())insertPicker(a,picker.idAt(picker.selection));}
+        else if(group)picker.cycleCategory(vk==VK_LEFT?-1:1);
         else if(tab)picker.switchTo((picker.tab+1)%4);
         else if(step)picker.move(step);
         else if(by)picker.switchTo(picker.tab,picker.page+by);
@@ -827,6 +885,9 @@ struct Engine : Desktop{
         else if(command==Translate){
             if(drawer){cancelAi();invoke(Translate);}
             else{
+                if(merged&&(sourceIndex[index]==Inline::Face||sourceIndex[index]==Inline::English)){
+                    notify(sourceIndex[index]==Inline::Face?L"选中中文候选后可展开翻译":L"英文补全可直接按数字上屏");return;
+                }
                 bool fixed=translations();
                 if(drawerReady())invoke(Translate);
                 if(!fixed&&options.translate&&!blocked&&!emoji)aiRequest(1,words.cn[index]);
@@ -842,6 +903,7 @@ struct Engine : Desktop{
             }
             else if(command!=Example)moveLine(command==Down?1:-1);
         }else if(command==FirstChar||command==LastChar){
+            if(!row&&index==words.faceSlot){chooseWord(a,index,false);return;}
             auto word=item(row,index);wchar_t result[3]{};int len=int(wcslen(word));
             if(len>0){
                 int pos=command==FirstChar?0:len-1;

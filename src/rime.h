@@ -14,12 +14,14 @@ static bool path8(const wchar_t* dir,char* out){
     if(n&&n<2048)dir=shortName;
     return WideCharToMultiByte(CP_UTF8,0,dir,-1,out,4096,nullptr,nullptr)!=0;
 }
+#include "fuzzy.h"
 struct Rime {
     HMODULE mod=nullptr;
     RimeApi* api=nullptr;
     RimeSessionId id=0,stock=0;
     RimeSessionId suffix=0;
     int spelling=0,suffixSpelling=-1;
+    std::string suffixName;
     char shared[4096]{},user[4096]{};
     bool active=false;
     RimeTraits traits{};
@@ -39,24 +41,27 @@ struct Rime {
         RIME_STRUCT_INIT(RimeTraits,traits);
         traits.shared_data_dir=shared;traits.user_data_dir=user;
         traits.distribution_name="Fluent Pinyin Lite";traits.distribution_code_name="fluentlite";
-        traits.distribution_version="1.2.7";traits.app_name="rime.fluentlite";
+        traits.distribution_version="1.3.0";traits.app_name="rime.fluentlite";
         traits.min_log_level=build?2:3;traits.log_dir="";
         api->setup(&traits);api->initialize(&traits);active=true;
         if(build&&api->start_maintenance(1))api->join_maintenance_thread();
         if(!build)stock=api->create_session();
         id=api->create_session();return id&&schema(0);
     }
-    bool schema(int index){
-        spelling=index;
-        char name[40]="fluent_lite";
-        if(index)snprintf(name,sizeof(name),"fluent_lite_%d",index);
+    bool schema(int index,int fuzzyMask=127){
+        if(index>=5&&!fuzzyMask)index-=5;
+        const auto n=std::to_string(index);
+        std::string live=index?"fluent_lite_"+n:"fluent_lite";
+        std::string base="fluent_base_"+n,extra="fluent_suffix_"+n;
+        if(index>=5&&fuzzyMask!=127&&!Fuzzy::prepare(api,traits,index%5,fuzzyMask,live,base,extra))return false;
         for(auto& entry:cache)entry.code[0]=0;
         if(stock){
-            char base[40];snprintf(base,sizeof(base),"fluent_base_%d",index);
             api->clear_composition(stock);
-            if(!api->select_schema(stock,base))return false;
+            if(!api->select_schema(stock,base.c_str()))return false;
         }
-        return api->select_schema(id,name)!=0;
+        if(!api->select_schema(id,live.c_str()))return false;
+        spelling=index;suffixName=extra;suffixSpelling=-1;
+        return true;
     }
     // A full-spelling baseline may be a different *segmentation* of the
     // same input. Never use an unconsumed prefix or initial-only guess as
@@ -163,8 +168,7 @@ struct Rime {
         if(!suffix)suffix=api->create_session();
         if(!suffix)return 0;
         if(suffixSpelling!=spelling){
-            char name[48];snprintf(name,sizeof(name),"fluent_suffix_%d",spelling);
-            if(!api->select_schema(suffix,name))return 0;
+            if(!api->select_schema(suffix,suffixName.c_str()))return 0;
             suffixSpelling=spelling;
         }
         char code[96];

@@ -148,7 +148,7 @@ int main(int argc,char** argv){
         if(front!=ServiceId)return 21;
         wchar_t source[MAX_PATH]{};
         HMODULE bridge=GetModuleHandleW(sizeof(void*)==8?L"FluentLiteTsf64.dll":L"FluentLiteTsf32.dll");
-        if(!bridge&&argc<=3)bridge=GetModuleHandleW(sizeof(void*)==8?L"FluentLiteTsf64-1207.dll":L"FluentLiteTsf32-1207.dll");
+        if(!bridge&&argc<=3)bridge=GetModuleHandleW(sizeof(void*)==8?L"FluentLiteTsf64-1300.dll":L"FluentLiteTsf32-1300.dll");
         if(!bridge&&argc<=3)bridge=GetModuleHandleW(sizeof(void*)==8?L"FluentLiteTsf64-100.dll":L"FluentLiteTsf32-100.dll");
         if(!bridge&&argc<=3)bridge=GetModuleHandleW(sizeof(void*)==8?L"FluentLiteTsf64-063.dll":L"FluentLiteTsf32-063.dll");
         if(!bridge&&argc<=3)bridge=GetModuleHandleW(sizeof(void*)==8?L"FluentLiteTsf64-062.dll":L"FluentLiteTsf32-062.dll");

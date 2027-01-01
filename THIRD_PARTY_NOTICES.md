@@ -11,6 +11,8 @@ MIT 许可适用于流光拼音的自有代码。下列组件、数据和衍生�
 | [OpenCC](https://github.com/BYVoid/OpenCC) | [繁体转换词表](assets/opencc) | [Apache-2.0](assets/opencc/LICENSE) |
 | [Phosphor Icons](https://github.com/phosphor-icons/core) | [界面图标](assets/phosphor) | [MIT](assets/phosphor/LICENSE) |
 | LiquidGlass.WinUI3 · JamesLinYJ | [玻璃取样算法的 CPU 移植](src/software.h) | [MIT](native/liquidglass-LICENSE.txt) |
+| [FrequencyWords](https://github.com/hermitdave/FrequencyWords/tree/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/en) | 英文频率词表的筛选、补充与编译索引 | [CC BY-SA 4.0](assets/english/LICENSE.txt) · [来源与修改](assets/english/NOTICE.txt) |
+| [Unicode Emoji 18.0](https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt) 和 [CLDR 49.1.0](https://github.com/unicode-org/cldr-json/tree/49.1.0) | 表情序列及中文短名 | [Unicode License v3](assets/unicode/LICENSE.txt) · [数据说明](assets/unicode/README.md) |
 | [白霜拼音](https://github.com/gaboolic/rime-frost/tree/c3618f22c208846f9f73ef145e9659be29f0d9b4/cn_dicts_cell) | 用户按需下载的专业词库，未预装 | GPL-3.0 · [下载清单与校验值](src/extras/ProfessionalPacks.cs) |
 
 随附的 librime 构建还包含以下插件。版本标识来自上游发行包。

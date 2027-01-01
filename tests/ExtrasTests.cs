@@ -111,6 +111,27 @@ class ExtrasTests {
         Open();Verify(2,legacy.Url,legacy.Model,legacy.Key,"load old schema");
         Click("Nav0");Get<CheckBox>("Fuzzy").IsChecked=true;Click("Save");
         Check(old.SequenceEqual(FileState()),"unrelated save changed protected file");
+        // Exercise migration from the former single switch, and keep the
+        // user's selection when the master switch is temporarily disabled.
+        var oldFlags=Store.Read();oldFlags["Fuzzy"]="1";
+        foreach(var option in new[]{"FuzzyMask","InlineEnglish","InlineEmoji"})oldFlags.Remove(option);
+        Store.Write(oldFlags);Open();Click("Nav0");
+        Check(Get<StackPanel>("FuzzyGroups").Visibility==Visibility.Visible&&Get<CheckBox>("FuzzyZ").IsChecked==true&&
+            Get<CheckBox>("FuzzyF").IsChecked==false&&Get<CheckBox>("InlineEnglish").IsChecked==true&&
+            Get<CheckBox>("InlineEmoji").IsChecked==true,"legacy fuzzy and inline defaults");
+        Get<CheckBox>("FuzzyN").IsChecked=false;Get<CheckBox>("FuzzyF").IsChecked=true;
+        Get<CheckBox>("Fuzzy").IsChecked=false;Get<CheckBox>("InlineEnglish").IsChecked=false;
+        Check(Get<StackPanel>("FuzzyGroups").Visibility==Visibility.Collapsed,"master collapse");
+        Click("Save");Open();
+        Check(!Store.Read().Yes("Fuzzy")&&Store.Read().Get("FuzzyMask")=="247"&&
+            Get<CheckBox>("FuzzyN").IsChecked==false&&Get<CheckBox>("FuzzyF").IsChecked==true&&
+            Get<CheckBox>("InlineEnglish").IsChecked==false&&Get<CheckBox>("InlineEmoji").IsChecked==true,"persist independent selections");
+        Get<CheckBox>("Fuzzy").IsChecked=true;Click("ClearFuzzy");
+        Check(Get<CheckBox>("FuzzyZ").IsChecked==false&&Get<CheckBox>("FuzzyF").IsChecked==false,"clear fuzzy only");
+        Click("ResetFuzzy");Get<CheckBox>("InlineEmoji").IsChecked=false;Click("Save");
+        Check(Store.Read().Get("FuzzyMask")=="127"&&!Store.Read().Yes("InlineEmoji")&&
+            !Store.Read().Yes("InlineEnglish")&&old.SequenceEqual(FileState()),"fuzzy reset and profile isolation");
+        Console.WriteLine("FUZZY_SETTINGS_OK legacy, master, retained mask, reset, independent English and emoji");
         Open();Get<TextBox>("Model").Text="model-b";Select(0);
         Check(Get<PasswordBox>("Secret").Password.Length==0,"unfamiliar service");
         Select(2);Verify(2,legacy.Url,"model-b",legacy.Key,"switch back in editor");

@@ -1,0 +1,14 @@
+English word completion data for FluentPinyin
+
+common.txt is derived from FrequencyWords by Hermit Dave, based on
+OPUS OpenSubtitles 2018, under CC BY-SA 4.0.
+https://github.com/hermitdave/FrequencyWords/blob/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/en/en_50k.txt
+https://github.com/hermitdave/FrequencyWords#license
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes by FluentPinyin contributors: retained lower-case ASCII words
+of 4 to 24 letters with at least 500 occurrences, filtered a subset of
+explicit terms, preserved rank, and omitted counts. technical.txt adds
+hand-selected common and technical words. The combined English dataset
+and its compiled word index are distributed under CC BY-SA 4.0.
+See english-LICENSE.txt in the installed folder, or LICENSE.txt here.

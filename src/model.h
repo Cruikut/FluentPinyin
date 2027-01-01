@@ -48,6 +48,7 @@ struct Words{
     wchar_t hira[3][96]{},kata[3][96]{};
     int count=0,english=0,japanese=0,kana=0,translatedIndex=0;
     int senseCount=0;
+    int faceSlot=-1,faceId=-1; // Colour glyph in the normal numbered strip.
     bool faces=false;
     EnglishSense senses[MaxSenses]{};
     int rows()const{return WordRowCount;}
@@ -124,7 +125,7 @@ constexpr Parameter param[]={
     {L"折射",L" px",0,34,14}, {L"底色",L"%",0,42,3}, {L"笔画浓度",L"%",0,100,50},
     {L"液态模糊",L" px",0,60,6}, {L"边缘色散",L"%",0,100,18},
     {L"候选字号",L" px",14,21,16}, {L"最大宽度",L" px",300,644,524},
-    {L"镜面高光",L"%",0,100,35},{L"柔雾模糊",L" px",1,16,10},{L"动画时长",L" ms",0,300,146},
+    {L"镜面高光",L"%",0,100,35},{L"柔雾模糊",L" px",1,16,10},{L"候选栏动画",L" ms",1,300,146},
     {L"选中底色透明度",L"%",0,100,86}, {L"悬浮条透明度",L"%",0,80,0},
     {L"中心透明度",L"%",0,100,97}, {L"中心模糊",L" px",0,120,6}
 };
@@ -193,7 +194,7 @@ struct Options{
     wchar_t path[MAX_PATH]{},family[LF_FACESIZE]=L"Microsoft YaHei UI";
     const wchar_t* defaultFamily=L"Microsoft YaHei UI";
     Tail tail=Tail::Hints;
-    bool dirty=false,smoothText=false,expandable=true;
+    bool dirty=false,smoothText=false,expandable=true,animations=true;
     int material=0,modeCorner=3,columns=5;
     static constexpr int unsetPosition=-100000;
     bool widget=false;
@@ -211,7 +212,7 @@ struct Options{
     bool hasNoto()const{return !wcscmp(defaultFamily,L"Noto Sans SC");}
     void reset(bool hotkeys){
         if(hotkeys){modeCorner=3;for(int i=0;i<ActionCount;++i)keys[i]=defaults[i].vk;}
-        else{centerIndependent=centerSaved=false;centerColor=AutoMarker;for(int i=0;i<ParamCount;i++)values[i]=param[i].initial;textMode=material=0;marker=AutoMarker;columns=5;expandable=true;smoothText=false;tail=Tail::Hints;wcscpy(family,defaultFamily);}
+        else{centerIndependent=centerSaved=false;centerColor=AutoMarker;for(int i=0;i<ParamCount;i++)values[i]=param[i].initial;textMode=material=0;marker=AutoMarker;columns=5;expandable=animations=true;smoothText=false;tail=Tail::Hints;wcscpy(family,defaultFamily);}
         dirty=true;
     }
     void resetSection(int section){
@@ -224,7 +225,7 @@ struct Options{
         for(int i=0;i<CenterTransparency;++i)
             if(onCandidatePage(i)==(section==0))values[i]=param[i].initial;
         if(section==0){material=0;marker=AutoMarker;columns=5;expandable=true;smoothText=false;tail=Tail::Hints;wcscpy(family,defaultFamily);}
-        else textMode=0;
+        else{animations=true;textMode=0;}
         dirty=true;
     }
     void init(bool test){
@@ -248,6 +249,7 @@ struct Options{
         int n=(int)GetPrivateProfileIntW(L"Glass",L"Columns",5,path);
         columns=n>=4&&n<=MaxColumns?n:5;
         expandable=GetPrivateProfileIntW(L"Glass",L"Expandable",1,path)!=0;
+        animations=GetPrivateProfileIntW(L"Glass",L"CandidateAnimations",1,path)!=0;
         int legacy=GetPrivateProfileIntW(L"Glass",L"KeyTips",1,path)?1:0;
         int mode=(int)GetPrivateProfileIntW(L"Glass",L"Tail",legacy,path);
         tail=Tail(mode>=0&&mode<=2?mode:legacy);
@@ -258,8 +260,12 @@ struct Options{
         wchar_t key[30];
         for(int i=0;i<ParamCount;++i){
             swprintf(key,30,L"Value%d",i);
-            if(compact || (i!=Blur && i!=Power && i!=Tone && i!=BoxWidth && i!=TypeSize))
-                values[i]=(int)limit(float(GetPrivateProfileIntW(L"Glass",key,values[i],path)),float(param[i].low),float(param[i].high));
+            if(compact || (i!=Blur && i!=Power && i!=Tone && i!=BoxWidth && i!=TypeSize)){
+                int saved=(int)GetPrivateProfileIntW(L"Glass",key,values[i],path);
+                // Legacy zero meant "off". Keep it off, with a useful duration for re-enabling.
+                if(i==Speed&&saved==0){animations=false;saved=param[Speed].initial;}
+                values[i]=(int)limit(float(saved),float(param[i].low),float(param[i].high));
+            }
         }
         if(version<4)values[Tone]=param[Tone].initial;
         if(version<3){
@@ -301,6 +307,7 @@ struct Options{
         WritePrivateProfileStringW(L"Glass",L"CandidateFamily",family,path);
         WritePrivateProfileStringW(L"Glass",L"SmoothText",smoothText?L"1":L"0",path);
         WritePrivateProfileStringW(L"Glass",L"Expandable",expandable?L"1":L"0",path);
+        WritePrivateProfileStringW(L"Glass",L"CandidateAnimations",animations?L"1":L"0",path);
         wchar_t key[30],value[24];
         swprintf(value,24,L"%d",columns);WritePrivateProfileStringW(L"Glass",L"Columns",value,path);
         swprintf(value,24,L"%d",modeCorner);
@@ -381,6 +388,7 @@ struct Layout{
     Box customMarker()const{auto d=dialog();return {d.x+550,d.y+224,144,30};}
     Box columnChoice(int i)const{auto d=dialog();return {d.x+170+i*68,d.y+355,61,32};}
     Box expandToggle()const{auto d=dialog();return {d.x+528,d.y+355,166,32};}
+    Box animationToggle()const{auto b=prefSlide(Speed);return {b.x-120,b.y-4,112,30};}
     Box tailChoice(int index)const{
         auto d=dialog();return {d.x+170+index*126,d.y+399,118,34};
     }

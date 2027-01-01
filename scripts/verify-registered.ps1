@@ -10,7 +10,7 @@ try {
     foreach($bits in 64,32){$arch=if($bits -eq 64){'amd64'}else{'x86'}; $xml=@"
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
- <assemblyIdentity type="win32" name="FluentLite.InputTest" version="1.20.7.0" processorArchitecture="$arch"/>
+ <assemblyIdentity type="win32" name="FluentLite.InputTest" version="1.30.0.0" processorArchitecture="$arch"/>
  <file name="FluentLiteTsf$bits.dll"><comClass clsid="{DE63D3D1-F83E-4D99-B8D5-3EDC42B94FC4}" threadingModel="Apartment"/></file>
 </assembly>
 "@;Set-Content -LiteralPath "artifacts/test/app$bits.manifest" -Value $xml -Encoding utf8};

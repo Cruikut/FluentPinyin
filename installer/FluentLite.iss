@@ -1,5 +1,5 @@
 #define AppTitle "流光拼音 · 轻量版"
-#define AppVersion "1.2.7"
+#define AppVersion "1.3.0"
 #define SourceRoot "..\artifacts\app"
 [Setup]
 AppId={{61A8EEDF-7AEC-4CB3-B716-B64DA087F330}
@@ -29,7 +29,7 @@ RestartApplications=no
 UninstallDisplayIcon={app}\FluentLite.exe
 UninstallDisplayName={#AppTitle}
 VersionInfoDescription=流光拼音轻量版安装程序
-VersionInfoVersion=1.20.7.0
+VersionInfoVersion=1.30.0.0
 VersionInfoProductTextVersion={#AppVersion}
 VersionInfoProductName={#AppTitle}
 InfoBeforeFile=before.txt
@@ -39,6 +39,7 @@ Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 Name: "enable"; Description: "为当前登录账户启用流光拼音（保留其他输入法和默认顺序）"; Flags: checkedonce
 Name: "startup"; Description: "登录 Windows 时自动启动流光拼音后台（此计算机所有用户）"; Flags: unchecked
 [Files]
+Source: "{#SourceRoot}\Uninstall.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceRoot}\FluentText.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceRoot}\FluentExtras.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceRoot}\FluentExtras.exe.config"; DestDir: "{app}"; Flags: ignoreversion
@@ -47,9 +48,10 @@ Source: "{#SourceRoot}\rime.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceRoot}\data\build\*"; DestDir: "{app}\data\build"; Flags: ignoreversion
 Source: "{#SourceRoot}\*-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceRoot}\使用说明.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceRoot}\FluentLiteTsf64.dll"; DestDir: "{app}"; DestName: "FluentLiteTsf64-1207.dll"; Flags: 64bit regserver ignoreversion uninsrestartdelete
-Source: "{#SourceRoot}\FluentLiteTsf32.dll"; DestDir: "{app}"; DestName: "FluentLiteTsf32-1207.dll"; Flags: 32bit regserver ignoreversion uninsrestartdelete
+Source: "{#SourceRoot}\FluentLiteTsf64.dll"; DestDir: "{app}"; DestName: "FluentLiteTsf64-1300.dll"; Flags: 64bit regserver ignoreversion uninsrestartdelete
+Source: "{#SourceRoot}\FluentLiteTsf32.dll"; DestDir: "{app}"; DestName: "FluentLiteTsf32-1300.dll"; Flags: 32bit regserver ignoreversion uninsrestartdelete
 [Icons]
+Name: "{group}\卸载流光拼音"; Filename: "{uninstallexe}"
 Name: "{group}\快捷短语"; Filename: "{app}\FluentExtras.exe"; Parameters: "--settings 3"
 Name: "{group}\输入与个人词库"; Filename: "{app}\FluentExtras.exe"; Parameters: "--settings 0"
 Name: "{group}\AI 服务"; Filename: "{app}\FluentExtras.exe"; Parameters: "--settings 1"

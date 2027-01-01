@@ -45,14 +45,19 @@ struct Features{
     bool skipWhenLocal=false;
     bool perApp=true,learning=true,local=true,translate=false,explain=false,predict=false,shareSuggestions=false,correct=false;
     bool naturalJapanese=false,composeWords=false,composeHints=false,composeSearch=false;
-    bool wordCompletion=false;
+    bool wordCompletion=false,inlineEnglish=true,inlineEmoji=true;
+    int fuzzyMask=127; // Existing fuzzy configurations used the first seven groups.
     int schema=0,region=1,hotkey=1024|'C';
     Text blocked;
     void read(const Text& dir){
         auto file=dir+L"features.ini";
         auto get=[&](const wchar_t* k,int value){return int(GetPrivateProfileIntW(L"Options",k,value,file.c_str()));};
         perApp=get(L"PerApp",1);learning=get(L"Learn",1);local=get(L"Local",1);
-        schema=clipi(get(L"Scheme",0),4)+(get(L"Fuzzy",0)?5:0);
+        fuzzyMask=get(L"FuzzyMask",127);
+        if(fuzzyMask<0||fuzzyMask>255)fuzzyMask=127;
+        schema=clipi(get(L"Scheme",0),4)+(get(L"Fuzzy",0)&&fuzzyMask?5:0);
+        inlineEnglish=get(L"InlineEnglish",1)!=0;
+        inlineEmoji=get(L"InlineEmoji",1)!=0;
         region=clipi(get(L"Region",1),2);
         // Legacy values 1 and 2 were kana overrides. Both now use mixed writing.
         naturalJapanese=get(L"JapaneseForm",0)==3;

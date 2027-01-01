@@ -35,7 +35,15 @@ struct Desktop : Preview{
         p.y=LONG(limit(float(p.y),float(r.top),float(r.bottom-h)));
         return p;
     }
+    bool transitionsDisabled=false;
+    void applyWindowMotion(){
+        BOOL disable=!prefs&&!animationMs();
+        if(transitionsDisabled==bool(disable))return;
+        if(SUCCEEDED(DwmSetWindowAttribute(hwnd,DWMWA_TRANSITIONS_FORCEDISABLED,&disable,sizeof(disable))))
+            transitionsDisabled=disable!=FALSE;
+    }
     void applyBackdrop(){
+        applyWindowMotion();
         // Mica is composed by Windows. Never sample the screen in this mode.
         DWORD value=mica&&!prefs?2:1;
         MARGINS glass{value==2?-1:0,0,0,0};
@@ -196,7 +204,7 @@ struct Desktop : Preview{
         if(id==Reset){pendingMove=true;desired=center(width(),80);}
         action(id);
         if(id==Switch)style((styleId()+1)%3);
-        if(id==Translate){sampleAt=0;regionDirty=true;}
+        if(id==Translate){sampleAt=0;regionDirty=true;if(!animationMs())adjustLocation();}
         if(id==Background){regionDirty=true;updateStats(true);adjustLocation();}
     }
     int hit()const{
@@ -259,7 +267,7 @@ struct Desktop : Preview{
         }else requestHint(-1);
         // Only edge lighting responds to the pointer. Keyboard motion reuses
         // the existing material and never requests a new capture on its own.
-        if(liquid&&pref.values[Highlight]&&(fabsf(mx-shineX.x)>12||fabsf(my-shineY.x)>8)){
+        if(liquid&&animationMs()&&pref.values[Highlight]&&(fabsf(mx-shineX.x)>12||fabsf(my-shineY.x)>8)){
             shineX.set(mx,true);shineY.set(my,true);dirtyGlass=true;repaint=true;
         }
     }
@@ -390,6 +398,11 @@ struct Desktop : Preview{
                 }
                 return;
             }
+            if(section==1&&over(ui.animationToggle())){
+                pref.animations=!pref.animations;pref.dirty=true;
+                if(!pref.animations)motion.finish();
+                return;
+            }
             if(section==1&&now()>=until&&over(ui.centerSettings())){section=3;return;}
             if(section==1&&now()>=until)for(int i=0;i<3;i++)if(over(ui.glassStyle(i))){
                 pref.material=i;pref.dirty=true;return;
@@ -397,6 +410,7 @@ struct Desktop : Preview{
             if(section<2){
                 for(int i=0;i<CenterTransparency;i++){
                     if((section==0)!=onCandidatePage(i))continue;
+                    if(i==Speed&&!animationMs())continue;
                     Box r=ui.prefSlide(i);
                     if(over({r.x-7,r.y-4,r.w+14,r.h+8})){
                         dragParam=i;sliderMove();SetCapture(hwnd);return;
@@ -430,6 +444,7 @@ struct Desktop : Preview{
             if(code==Picker::Close)commandFromMouse(Picker::Toggle);
             else if(code>=Picker::Tab&&code<Picker::Close)picker.switchTo(code-Picker::Tab);
             else if(code==Picker::Prev||code==Picker::Next)picker.switchTo(picker.tab,picker.page+(code==Picker::Next?1:-1));
+            else if(code>=Picker::Category&&code<Picker::Cell)picker.categoryAction(code);
             else if(code>=Picker::Cell)commandFromMouse(code);
             repaint=true;return;
         }
@@ -503,6 +518,14 @@ struct Desktop : Preview{
             if(startedWindow&&!resizing){auto r=(RECT*)l;resizeWindow({r->left,r->top});}
             return 0;
         case WM_DISPLAYCHANGE:if(startedWindow)adjustLocation();sampleAt=0;return 0;
+        case WM_SETTINGCHANGE:{
+            bool previous=systemAnimations;refreshSystemAnimations();
+            if(previous!=systemAnimations){
+                applyWindowMotion();repaint=true;
+                if(!animationMs()){motion.finish();if(dragParam==Speed)releaseMouse();}
+            }
+            break;
+        }
         case WM_CLOSE:running=false;return 0;
         case WM_DESTROY:RemovePropW(hwnd,L"FluentGlassMatte");running=false;PostQuitMessage(0);return 0;
         case WM_TIMER:

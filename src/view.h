@@ -109,11 +109,16 @@ struct Preview {
     LARGE_INTEGER frequency{},started{};
     double lastTime=0;
     double now()const{LARGE_INTEGER t;QueryPerformanceCounter(&t);return double(t.QuadPart-started.QuadPart)/frequency.QuadPart;}
+    bool systemAnimations=true;
+    int animationMs()const{return pref.animations&&systemAnimations?pref.values[Speed]:0;}
+    void refreshSystemAnimations(){
+        BOOL enabled=TRUE;
+        if(!verify&&SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0))systemAnimations=enabled!=FALSE;
+    }
     void init(bool automated){
         verify=automated;pref.defaultFamily=g.type.candidateFamily();pref.init(automated);
         QueryPerformanceFrequency(&frequency);QueryPerformanceCounter(&started);
-        BOOL enabled=TRUE;SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0);
-        if(!enabled && !verify)pref.values[Speed]=0;
+        refreshSystemAnimations();
         tabX.set(0,true);expand.set(0,true);
         choose(0,0,true);
     }
@@ -151,7 +156,7 @@ struct Preview {
         const float size=float(pref.values[TypeSize]);
         float widths[MaxColumns]{},total=0;
         for(int i=0;i<n;++i){
-            float advance=ceilf(g.measure(data.cn[i],size,400,pref.family,true));
+            float advance=i==data.faceSlot?24.f:ceilf(g.measure(data.cn[i],size,400,pref.family,true));
             float& width=widths[i%cols];width=fmaxf(width,advance+36);
         }
         for(int i=0;i<cols;i++)total+=widths[i];
@@ -232,6 +237,7 @@ struct Preview {
     void choose(int r,int i,bool snap=false){
         if(r<0||r>=words.rows()||(!drawer&&r)||i<0||i>=(r?3:MaxChoices))return;
         index=i;row=r;
+        snap|=!animationMs();
         Box t=cell(r,i);if(t.w<=1)return;px.set(t.x,snap);py.set(t.y,snap);sw.set(t.w-1,snap);repaint=true;
     }
 
@@ -243,14 +249,14 @@ struct Preview {
 
     void action(int a){
         if(a==Translate){
-            drawer=!drawer;expand.set(drawer?1.f:0.f);if(!drawer)choose(0,0);
+            drawer=!drawer;expand.set(drawer?1.f:0.f,!animationMs());if(!drawer)choose(0,0);
         }else if(a==Background)stats=!stats;
         if(a==Translate||a==Background)layoutStrip();
         repaint=true;
     }
     bool tick(double when){
         float dt=limit(float(when-lastTime),.001f,.033f);lastTime=when;
-        float duration=pref.values[Speed]*.001f;
+        float duration=animationMs()*.001f;
         bool more=false;
         for(auto s:{&px,&py,&sw,&tabX,&expand,&shineX,&shineY}){
             float length=duration*(s==&expand?1.25f:s==&shineX||s==&shineY?.55f:1.f);
@@ -412,7 +418,8 @@ struct Preview {
                 const float advance=r?17.f:limit(b.w-size-10,7,14);
                 const float numberWidth=r?10.f:fminf(11,advance-1);
                 const float numberSize=r?12.f:fminf(limit(size,14,17),numberWidth*1.66f);
-                float content=g.measure(t,size,400,face,true);
+                bool inlineFace=!r&&i==data.faceSlot&&data.faceId>=0;
+                float content=inlineFace?24.f:g.measure(t,size,400,face,true);
                 float inset=advance<14?6.f:7.f;
                 float pad=fmaxf(inset,(b.w-advance-content)*.5f+.5f);
                 float start=left+b.x+(r?8.f:geometry.stacked()?fminf(10.f,pad):pad);
@@ -427,7 +434,8 @@ struct Preview {
                 g.clip.right=(std::min)(g.clip.right,LONG(nearest((left+b.x+b.w-1)*g.scale)));
                 float rest=(!sample&&!r&&motion.running)?motion.remaining[i]:0;
                 float shift=rest*fminf(3.f,(b.h-size)*.4f);
-                drawLabel(t,{tx,topY+b.y+shift,room,b.h},size,focused?selected:fg,opacity*(1.f-.6f*rest),face);
+                if(inlineFace)picker.drawFace(g,{tx,topY+b.y+shift,(std::min)(room,24.f),b.h},0,data.faceId,fg);
+                else drawLabel(t,{tx,topY+b.y+shift,room,b.h},size,focused?selected:fg,opacity*(1.f-.6f*rest),face);
                 g.clip=clip;
             }
         }
@@ -446,7 +454,16 @@ struct Preview {
     float fraction(int i)const{return float(displayedValue(i)-param[i].low)/(param[i].high-param[i].low);}
     void slider(Box b,int i){
         const auto& p=param[i];float cy=b.mid();float f=fraction(i);
-        g.text(p.name,{b.x-(section==0?136:120),b.y,117.f,b.h},14,Ink,-1,400);
+        if(i==Speed){
+            checkButton(ui.animationToggle(),pref.animations,p.name,true);
+            if(!systemAnimations||!pref.animations){
+                wchar_t note[36];
+                if(!systemAnimations)wcscpy(note,L"Windows 动画效果已关闭");
+                else swprintf(note,36,L"已关闭 · 保留 %d ms",pref.values[Speed]);
+                g.text(note,{b.x,b.y,b.w+60,b.h},13,Muted,-1);
+                return;
+            }
+        }else g.text(p.name,{b.x-(section==0?136:120),b.y,117.f,b.h},14,Ink,-1,400);
         // Align both rail edges to device pixels even at 125% and 150%.
         const float scale=g.scale,thickness=fmaxf(2,roundf(3.f*scale))/scale;
         float y=roundf((cy-.5f*thickness)*scale)/scale;
@@ -609,12 +626,12 @@ struct Preview {
         drawStrip(data,sample,bx,by,night,sample.slots[0].x,4,sample.slots[0].w-1,true);
         g.settingsFace=oldFace;
     }
-    void checkButton(Box b,bool enabled,const wchar_t* label){
+    void checkButton(Box b,bool enabled,const wchar_t* label,bool rowLabel=false){
         float cx=b.x+b.w-20,cy=b.mid();
         g.fill({cx-16,cy-9.5f,32,19},9.5f,enabled?0x242426:over(b)?0xC2C3C7:0xD9DADD);
         g.dot(cx+(enabled?6.5f:-6.5f),cy+.6f,8,0x17171A,.13f);
         g.dot(cx+(enabled?6.5f:-6.5f),cy,7.6f,White);
-        g.text(label,{b.x,b.y,b.w-41,b.h},13,Ink,1);
+        g.text(label,{b.x,b.y,b.w-41,b.h},rowLabel?14:13,Ink,rowLabel?-1:1);
     }
     void group(Box first,Box last){
         g.fill({first.x,first.y,last.x+last.w-first.x,first.h},8,0xF0F1F3);

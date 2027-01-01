@@ -2,6 +2,8 @@ $ErrorActionPreference='Stop'
 Push-Location "$PSScriptRoot\.."
 try{
     [void](New-Item -Type Directory .cache -Force)
+    [void](New-Item -Type Directory artifacts/app -Force)
+    Copy-Item -LiteralPath 'assets/unicode/LICENSE.txt' -Destination 'artifacts/app/unicode-LICENSE.txt'
     function ConvertTo-WideString([string]$value){
         'L"'+$value.Replace('\','\\').Replace('"','\"').Replace("'","\'").Replace("\n",'\n')+'"'
     }

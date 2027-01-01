@@ -32,6 +32,66 @@ struct Fixture final:Services {
         CHECK(!job);
     }
 };
+static void checkInline(Fixture& t){
+    CHECK(t.options.inlineEnglish&&t.options.inlineEmoji);
+    t.options.predict=t.options.local=false;t.options.composeWords=true;
+    auto slot=[&](const wchar_t* word){
+        for(int i=0;i<t.words.count;i++)if(!wcscmp(word,t.words.cn[i]))return i;
+        return -1;
+    };
+    // English, native candidates, and emoji are a single numbered sequence.
+    for(int columns=4;columns<=8;++columns){
+        t.pref.columns=columns;t.type("ANTIGR");
+        CHECK(slot(L"antigravity")==0&&t.sourceIndex[0]==Inline::English&&t.sourceIndex[1]>=0);
+        CHECK(Text(t.words.code)==L"antigr"&&!t.wordDue&&!t.job);
+        Text next=t.words.cn[1];
+        t.toggleExpanded();CHECK(t.expanded&&slot(L"antigravity")==0&&next==t.words.cn[1]);
+        t.toggleExpanded();t.change(1);CHECK(slot(L"antigravity")==-1);t.change(-1);
+        CHECK(slot(L"antigravity")==0&&Text(t.key('1').text)==L"antigravity");t.key(VK_BACK);
+        t.type("PINGGUO");int apple=t.words.faceSlot;
+        CHECK(slot(L"苹果")==0&&apple>0&&apple<columns&&slot(L"🍎")==apple);
+        CHECK(t.sourceIndex[apple]==Inline::Face&&t.words.faceId>=0&&t.wordDue);
+        t.change(1);CHECK(t.words.faceSlot<0&&slot(L"🍎")==-1);
+        t.change(-1);CHECK(t.words.faceSlot==apple&&slot(L"🍎")==apple);
+        CHECK(Text(t.key('1'+apple).text)==L"🍎"&&!t.learningDue&&!t.scheduling);
+    }
+    t.pref.columns=5;
+    t.type("ANTIGR");CHECK(Text(t.key(VK_SPACE).text)==L"antigravity");t.key(VK_BACK);
+    t.type("ANTIGR");CHECK(Text(t.key(VK_RETURN).text)==L"antigr");t.key(VK_BACK);
+    t.type("ANTIGR");t.key(VK_BACK);CHECK(Text(t.raw)==L"antig");t.key(VK_BACK);
+    CHECK(Text(t.raw)==L"anti"&&slot(L"antigravity")!=0);
+    t.type("HELLO");CHECK(slot(L"hello")==0);
+    t.type("PYTH");CHECK(slot(L"python")==0);
+    t.type("SOFTW");CHECK(slot(L"software")==0);
+    t.type("XIAOKU");CHECK(slot(L"😂")>0);
+    t.pending=t.words.faceSlot;t.pendingAt=GetTickCount64();
+    CHECK(Text(t.key(0,0,MousePick).text)==L"😂"&&!t.learningDue);
+    t.type("FEIJI");CHECK(slot(L"✈️")>0);
+    t.type("NIHAO");CHECK(slot(L"你好")==0&&slot(L"👋")>0);
+    CHECK(Text(t.key(VK_SPACE).text)==L"你好");t.key(VK_BACK);
+    t.type("QING");CHECK(slot(L"请")==0&&slot(L"qing")==-1);
+    t.type("ZHONG");CHECK(slot(L"zhong")==-1);
+    t.type("NIHAOMA");CHECK(t.words.faceSlot<0);
+    t.type("SHENGRIKUAILE");CHECK(slot(L"🎂")>0);
+    t.options.inlineEmoji=false;t.type("PINGGUO");CHECK(slot(L"苹果")==0&&t.words.faceSlot<0);
+    t.type("PYTH");CHECK(slot(L"python")==0);
+    t.options.inlineEnglish=false;t.type("ANTIGR");CHECK(slot(L"antigravity")==-1);
+    t.options.inlineEmoji=true;t.type("PINGGUO");CHECK(slot(L"🍎")>0);
+    t.options.inlineEnglish=true;t.blocked=true;t.type("PINGGUO");CHECK(t.words.faceSlot<0);
+    t.type("ANTIGR");CHECK(slot(L"antigravity")==-1);t.blocked=false;
+    t.personal.manual.push_back({L"用户选择",L"an ti g r",L"antigr",L"atgr",L"",1});
+    t.type("ANTIGR");CHECK(slot(L"用户选择")==0&&slot(L"antigravity")>0);
+    t.personal.manual.clear();t.key(VK_ESCAPE);
+    t.cn=false;CHECK(!t.key('A').eaten&&!t.active());t.cn=true;
+    t.key('E',768);CHECK(t.picker.open&&t.picker.category==0);
+    t.key(VK_RIGHT,256);CHECK(t.picker.category==1);
+    t.picker.categoryAction(Picker::Category);t.key(VK_RIGHT);t.key(VK_RETURN);
+    CHECK(!t.picker.categoryMenu&&t.picker.category==2&&t.picker.open);
+    t.picker.categoryAction(Picker::Category);t.key(VK_ESCAPE);
+    CHECK(t.picker.open&&!t.picker.categoryMenu);t.key(VK_ESCAPE);
+    CHECK(!t.picker.open);
+    puts("INLINE_OK mixed ranking, raw input, emoji, paging, uppercase passthrough, toggles, exclusions, hotkeys");
+}
 static void checkWordCompletion(Fixture& t,const Text& root){
     t.pref.columns=5;
     CHECK(!t.options.wordCompletion);
@@ -780,6 +840,7 @@ int wmain(int argc,wchar_t** argv){
     t.helper=folder+L"\\FluentExtras.exe";
     CHECK(t.rime.start((folder+L"\\rime.dll").c_str(),(folder+L"\\data").c_str(),argv[2]));
     t.app=L"test.exe";t.options.read(root);t.personal.load(root,t.options.rules);
+    if(!wcscmp(argv[3],L"inline")){checkInline(t);return 0;}
     if(!wcscmp(argv[3],L"word-completion")){checkWordCompletion(t,root);return 0;}
     if(!wcscmp(argv[3],L"cloud-schedule")){checkSpellingSchedule(t);return 0;}
     if(!wcscmp(argv[3],L"train"))checkSentenceRestoration(t);

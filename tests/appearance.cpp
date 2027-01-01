@@ -664,7 +664,55 @@ static void checkTranslationCards(IWICImagingFactory* factory){
     puts("TRANSLATION_CARDS_OK independent menu and detailed hover, unchanged 104 DIP layout");
 }
 
+static void checkAnimationToggle(){
+    Fixture v;v.init(true);v.prefs=true;v.section=1;v.mouseIn=true;
+    auto& p=v.pref;
+    REQUIRE(p.animations&&v.animationMs()==param[Speed].initial);
+    wchar_t dir[MAX_PATH]{};DWORD n=GetTempPathW(MAX_PATH,dir);
+    REQUIRE(n&&n<MAX_PATH-14&&GetTempFileNameW(dir,L"ani",0,p.path));
+    wchar_t key[30];swprintf(key,30,L"Value%d",Speed);
+    REQUIRE(WritePrivateProfileStringW(L"Glass",key,L"0",p.path));
+    p.readProfile();REQUIRE(!p.animations&&!v.animationMs());
+    auto click=[&](Box b){v.mx=b.x+b.w/2;v.my=b.mid();v.click();};
+    auto toggle=v.ui.animationToggle(),rail=v.ui.prefSlide(Speed);
+    REQUIRE(toggle.x+toggle.w<rail.x-7);
+    click(rail);REQUIRE(v.dragParam==-1);
+    click(toggle);REQUIRE(p.animations&&v.animationMs()==param[Speed].initial);
+    click(rail);REQUIRE(v.dragParam==Speed&&v.animationMs()==151);
+    v.mx=rail.x+rail.w*216.f/299.f;v.sliderMove();v.releaseMouse();
+    REQUIRE(v.animationMs()==217);
+    click(toggle);REQUIRE(!p.animations&&!v.animationMs()&&p.dirty);
+    p.save();p.reset(false);p.readProfile();
+    REQUIRE(!v.animationMs()&&p.values[Speed]==217);
+    p.resetSection(0);p.resetSection(2);p.resetSection(3);REQUIRE(!v.animationMs());
+    click(toggle);REQUIRE(v.animationMs()==217);
+    v.systemAnimations=false;REQUIRE(!v.animationMs());
+    click(rail);REQUIRE(v.dragParam==-1);
+    p.dirty=true;p.save();p.reset(false);p.readProfile();
+    REQUIRE(p.animations&&p.values[Speed]==217&&!v.animationMs());
+    v.systemAnimations=true;REQUIRE(v.animationMs()==217);
+    click(toggle);v.prefs=false;
+    v.words.count=2;wcscpy(v.words.cn[0],L"你");wcscpy(v.words.cn[1],L"你好");
+    v.layoutStrip(true);v.choose(0,1);
+    REQUIRE(v.px.x==v.cell(0,1).x&&v.sw.x==v.cell(0,1).w-1);
+    v.liquid=true;v.dirtyGlass=false;
+    v.pointer(25,0);REQUIRE(!v.dirtyGlass);
+    v.action(Translate);REQUIRE(v.expand.x==1&&!v.tick(1));
+    v.action(Translate);REQUIRE(!v.expand.x&&!v.tick(1.1));
+    REQUIRE(!v.px.v&&!v.py.v&&!v.sw.v&&!v.expand.v);
+    std::wstring previous[]={L"拟",L"你"};
+    v.motion.update(previous,2,v.words,v.animationMs(),2);
+    REQUIRE(!v.motion.running&&!v.tick(2.01));
+    p.resetSection(1);REQUIRE(p.animations&&v.animationMs()==param[Speed].initial);
+    v.choose(0,1);v.motion.update(previous,2,v.words,v.animationMs(),3);
+    REQUIRE(v.tick(3.01)&&v.motion.running);
+    v.systemAnimations=false;
+    REQUIRE(!v.tick(3.02)&&!v.motion.running&&v.px.x==v.cell(0,1).x);
+    REQUIRE(DeleteFileW(p.path));
+    puts("ANIMATION_SWITCH_OK default, legacy zero, persistent duration, instant highlight and drawer, system override");
+}
 static void checkWordMotion(IWICImagingFactory* factory){
+    checkAnimationToggle();
     Fixture v;v.init(true);v.dpi=120;v.pref.values[Speed]=146;
     v.g.setDpi(120);v.words.count=5;v.more=true;v.mica=false;v.liquid=true;
     const wchar_t* items[]={L"你好",L"拟好",L"你",L"尼",L"泥"};
@@ -857,6 +905,9 @@ int main(){
     v.mouseIn=false;v.until=0;
     v.section=1;render(L"artifacts/test/effects.png");
     v.mouseIn=true;
+    press(v.ui.animationToggle());REQUIRE(!v.animationMs());
+    v.mouseIn=false;render(L"artifacts/test/effects-motion-off.png");
+    v.mouseIn=true;press(v.ui.animationToggle());REQUIRE(v.animationMs()==146);
     press(v.ui.prefSlide(BarTransparency));
     REQUIRE(v.pref.values[BarTransparency]==40&&v.dragParam==BarTransparency);
     v.releaseMouse();v.mouseIn=false;

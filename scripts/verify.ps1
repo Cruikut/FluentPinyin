@@ -13,6 +13,10 @@ try {
     if($LASTEXITCODE){throw 'Definition window build failed.'}
     & ".\artifacts\test\Detail.exe"
     if($LASTEXITCODE){throw 'Detached definition window test failed.'}
+    zig c++ -target x86_64-windows-gnu -std=c++20 -O2 -s -fno-exceptions -fno-rtti -DUNICODE -D_UNICODE tests/emoji.cpp -luser32 -lgdi32 -ldwrite -ldwmapi -lole32 -luuid -lwindowscodecs -lpsapi -lcomdlg32 -lcomctl32 -o artifacts/test/Emoji.exe
+    if($LASTEXITCODE){throw 'Emoji tests compilation failed.'}
+    & ".\artifacts\test\Emoji.exe"
+    if($LASTEXITCODE){throw "Emoji catalog or picker failed. Code $LASTEXITCODE"}
     & .\scripts\verify-features.ps1
     & .\scripts\verify-dictionaries.ps1
     foreach($bits in 64,32){

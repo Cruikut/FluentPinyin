@@ -6,15 +6,15 @@
 </picture>
 
 <p align="center">
-  <a href="https://github.com/Cruikut/FluentPinyin/releases/download/v1.2.6/FluentPinyinLite-1.2.6-Setup-x64.exe"><strong>下载 Windows x64 版</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/Cruikut/FluentPinyin/releases/tag/v1.2.6">v1.2.6</a>
+  <a href="https://github.com/Cruikut/FluentPinyin/releases/download/v1.3.0/FluentPinyinLite-1.3.0-Setup-x64.exe"><strong>下载 Windows x64 版</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/Cruikut/FluentPinyin/releases/tag/v1.3.0">v1.3.0</a>
   &nbsp; · &nbsp; <a href="docs/INSTALL.md">安装指南</a>
   &nbsp; · &nbsp; <a href="docs/AI.md">配置 AI</a>
 </p>
 
 **流光拼音**把简繁输入、英日翻译和 AI 联想放进同一条候选栏。平时只占一行，查词义、换写法、选假名都不用离开输入框。
 
-**C++ 原生后台 · 开源 Rime 引擎 · 10.3 MiB 安装包**　全拼、双拼和繁体转换离线可用，AI 按需开启。
+**C++ 原生后台 · 开源 Rime 引擎 · 10.5 MiB 安装包**　全拼、双拼和繁体转换离线可用，AI 按需开启。
 
 ## 三种主题，同一组候选
 
@@ -23,6 +23,28 @@
 - **液态玻璃 · Liquid Glass**　中心通透，边缘折射背景光线。透明度、模糊和底色都能单独调整。
 
 右击候选栏，在「候选窗材质」中切换。换上自己的壁纸，就能实时对比三种效果。[首图预览说明](docs/PERFORMANCE.md#页面示例的来源)
+
+## 中文输入时，英文和表情也能直接选
+
+在中文模式输入 `antigr`，用空格选中 **antigravity**。要保留刚才键入的字母，按回车即可。中文、英文和 Emoji 共用原来的候选编号。
+
+<img src="docs/screenshots/inline-english.png" width="520" alt="输入 antigr，antigravity 排在第一项，后面仍是中文候选">
+
+输入 `pingguo`，按 <kbd>1</kbd> 选「苹果」，也可以按对应数字插入 🍎。这两项功能都在本机运行，可在「输入习惯」里分别关闭。
+
+<img src="docs/screenshots/inline-emoji.png" width="474" alt="输入 pingguo，苹果是第一项，红苹果表情是第三项">
+
+<details>
+<summary><strong>表情库与模糊音</strong>　分类浏览、肤色筛选、八组读音单独调整</summary>
+
+用 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> 打开表情和符号库。点击左下角的分类名，或用 Ctrl 加左右方向键切换。共收录 3,963 个完整表情序列和 9 个组件。字体不支持的项目会显示短名或地区码，选择后仍插入完整字符。
+
+<img src="docs/screenshots/emoji-groups.png" width="510" alt="表情分类和肤色筛选">
+
+打开「输入习惯 → 模糊音」，只选自己容易混淆的读音。比如只开 n/l，就不会同时混淆前后鼻音。
+
+<img src="docs/screenshots/fuzzy-groups.png" width="750" alt="分别调整五组声母和三组韵母">
+</details>
 
 ## 一组拼音，四种写法
 
@@ -74,17 +96,17 @@
 
 输入后台用 C++ 和 Rime 处理拼音，文字由 DirectWrite 绘制。高级设置和 AI 助手按需启动。云母由系统合成。两种玻璃都只取样候选窗下方的小块背景，画面静止时复用已有结果。
 
-| v1.2.6 本机实测 | 两次测试的结果 |
+| v1.3.0 本机实测 | 测试结果 |
 | --- | --- |
-| 只显示桌面状态栏，后台空闲 | 总工作集 **22.93–23.83 MiB**，其中私有工作集 **4.02–4.36 MiB** |
-| 64 位应用与输入后台的按键往返 | 中位数 **0.34–0.57 毫秒**，每轮 361 次按键 |
+| 只显示桌面状态栏，后台空闲 | 总工作集 **25.39 MiB**，其中私有工作集 **4.64 MiB** |
+| 64 位应用与输入后台的按键往返 | 中位数 **0.45 毫秒**，共 361 次按键 |
 
 以上是隔离测试，按键往返不含屏幕绘制和联网时间。实际占用会随词库、输入场景和已开启的组件变化。[测试方法与原始数据](docs/PERFORMANCE.md)
 
 <details>
 <summary><strong>外观设置与桌面状态栏</strong>　预览三种主题，调整字体和选中效果</summary>
 
-右击候选栏打开设置，选择云母、柔雾玻璃或液态玻璃。三种主题都能调整字体、字号、候选数量和选中标记的颜色。
+右击候选栏打开设置，选择云母、柔雾玻璃或液态玻璃。三种主题都能调整字体、字号、候选数量和选中标记的颜色。「材质与动效 → 候选栏动画」可以单独关闭动画，重新打开时恢复原先时长。
 
 <img src="docs/screenshots/ui-main.png" width="800" alt="外观设置支持实时预览、字体、字号、候选数和选中底色调整">
 
@@ -107,7 +129,7 @@
 
 ## 开始使用
 
-适用于 **Windows 11 x64**。安装包未签名，需要管理员权限。覆盖安装保留设置与个人词库，升级后请重新打开之前运行的应用。
+适用于 **Windows 11 x64**。安装包未签名，需要管理员权限。覆盖安装保留设置与个人词库，升级后请重新打开之前运行的应用。要卸载可从开始菜单选择「卸载流光拼音」，或运行安装目录中的 `Uninstall.exe`。[卸载说明](docs/INSTALL.md#卸载)
 
 安装后按 <kbd>Win</kbd> + <kbd>空格</kbd> 切到「流光拼音 · 轻量版」。在新开的记事本里输入 `nihao`，按空格试试。
 

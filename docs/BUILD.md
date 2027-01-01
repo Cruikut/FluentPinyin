@@ -28,11 +28,13 @@ $env:ISCC = 'C:\Program Files\Inno Setup 7\ISCC.exe'
 
 - `artifacts/app/` 包含程序文件。
 - `artifacts/last-verification.txt` 记录自动化测试结果。
-- `release/` 包含安装包和对应的 SHA-256 文件。
+- `release/` 包含安装包、独立卸载工具和对应的 SHA-256 文件。
 
 `build.ps1` 不会在系统中注册输入法。运行测试时，输入引擎使用临时配置，模型接口使用本地模拟服务。测试通过后仍建议手动验证常用应用中的切换、上屏、焦点、升级与卸载。
 
 如只需复测已构建版本的功能，可在根目录运行 `.\scripts\verify-features.ps1`。其中的 `COMPLETION_OK` 覆盖补词开关、简拼、两项上限、翻页及学习隔离。
+
+构建会使用 [英文补全词表](../assets/english) 生成只读索引，使用已签入的 [Emoji 数据](../assets/unicode) 构建表情库。无需 Python 或实时下载。可在验证日志中检查 `INLINE_OK`、`FUZZY_GROUPS_OK`、`EMOJI_CATALOG_OK` 和 `ANIMATION_SWITCH_OK`。
 
 ## 源码导览
 

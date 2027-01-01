@@ -62,7 +62,7 @@ internal sealed partial class Settings {
     DataGrid List=>Get<DataGrid>("List");
     void Info(string s)=>Get<InkText>("Status").Text=s;
     readonly Dictionary<string,string> cfg=Store.Read();
-    readonly string[] flags={"Learn","Local","PerApp","Fuzzy","Translate","Predict","Explain","Correct","ShareSuggestions","SkipCloudWhenLocal","ComposeWords","ComposeHints","ComposeSearch","WordCompletion"};
+    readonly string[] flags={"Learn","Local","PerApp","Fuzzy","Translate","Predict","Explain","Correct","ShareSuggestions","SkipCloudWhenLocal","ComposeWords","ComposeHints","ComposeSearch","WordCompletion","InlineEnglish","InlineEmoji"};
 
     readonly Dictionary<string,Phrase> rows=new Dictionary<string,Phrase>();
     readonly HashSet<string> removed=new HashSet<string>();
@@ -94,7 +94,8 @@ internal sealed partial class Settings {
         foreach(var v in new[]{"Scheme","Region"}){
             int i;Combo(v).SelectedIndex=int.TryParse(cfg.Get(v),out i)&&i>=0&&i<Combo(v).Items.Count?i:v=="Region"?1:0;
         }
-        foreach(var k in flags)Get<CheckBox>(k).IsChecked=cfg.Yes(k,k=="Learn"||k=="Local"||k=="PerApp");
+        foreach(var k in flags)Get<CheckBox>(k).IsChecked=cfg.Yes(k,k=="Learn"||k=="Local"||k=="PerApp"||k=="InlineEnglish"||k=="InlineEmoji");
+        SetUpFuzzy();
         SetUpNumbers();
         void UpdateHints(){
             bool local=Get<CheckBox>("Local").IsChecked==true;
@@ -181,6 +182,26 @@ internal sealed partial class Settings {
         foreach(var id in new[]{"Url","Model","Blocked"})TextBox(id).TextChanged+=(o,e)=>otherEdited=true;
         Get<PasswordBox>("Secret").PasswordChanged+=(o,e)=>otherEdited=true;
         Show(section);
+    }
+    // The original fuzzy switch applied groups 0–6. f/h is opt-in.
+    const int OriginalFuzzy=127;
+    static readonly string[] FuzzyPairs={"FuzzyZ","FuzzyC","FuzzyS","FuzzyN","FuzzyAn","FuzzyEn","FuzzyIn","FuzzyF"};
+    int FuzzyMask(){
+        int mask=0;
+        for(int i=0;i<FuzzyPairs.Length;i++)if(Get<CheckBox>(FuzzyPairs[i]).IsChecked==true)mask|=1<<i;
+        return mask;
+    }
+    void SetUpFuzzy(){
+        var master=Get<CheckBox>("Fuzzy");
+        void Expand()=>Get<FrameworkElement>("FuzzyGroups").Visibility=master.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+        void Select(int value){
+            for(int i=0;i<FuzzyPairs.Length;i++)Get<CheckBox>(FuzzyPairs[i]).IsChecked=(value&(1<<i))!=0;
+        }
+        master.Checked+=(s,e)=>Expand();master.Unchecked+=(s,e)=>Expand();Expand();
+        Select(int.TryParse(cfg.Get("FuzzyMask"),out var mask)&&mask>=0&&mask<=255?mask:OriginalFuzzy);
+        foreach(var pair in FuzzyPairs)Get<CheckBox>(pair).Click+=(s,e)=>otherEdited=true;
+        Btn("ClearFuzzy").Click+=(s,e)=>{Select(0);otherEdited=true;};
+        Btn("ResetFuzzy").Click+=(s,e)=>{Select(OriginalFuzzy);otherEdited=true;};
     }
     static readonly Dictionary<string,System.Windows.Media.Geometry> vectors=new Dictionary<string,System.Windows.Media.Geometry>();
     static void IconCaption(Button target,string symbol,string text,bool navigation=false){
@@ -303,6 +324,7 @@ internal sealed partial class Settings {
             foreach(var v in new[]{"Scheme","Region"})cfg[v]=Combo(v).SelectedIndex.ToString();
             cfg["JapaneseForm"]=Combo("JapaneseForm").SelectedIndex==1?"3":"0";
             foreach(var k in flags)cfg[k]=Get<CheckBox>(k).IsChecked==true?"1":"0";
+            cfg["FuzzyMask"]=FuzzyMask().ToString();
             foreach(var opt in Numbers)cfg[opt.Key]=opt.Value.Value.ToString();
             foreach(var obsolete in new[]{"RegularDays","RegularVotes","RegularKeep","HabitDays","HabitVotes","HabitKeep"})
                 cfg.Remove(obsolete);
